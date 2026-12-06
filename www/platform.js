@@ -65,6 +65,18 @@ window.__clicqueRooms={call:async(action,code,details={})=>{const sb=await getSB
 const names={join:'clicque_room_join',heartbeat:'clicque_room_heartbeat',leave:'clicque_room_leave',start:'clicque_room_start'};const fn=names[action];if(!fn)throw new Error('Unknown room action');
 const args=action==='start'||action==='leave'?{p_code:code}:{p_code:code,p_name:details.name||'',p_emo:details.emo||'',p_codeword:details.code||''};
 const r=await sb.rpc(fn,args);if(r.error)throw err('unavailable',r.error.message);return r.data}};
+window.__clicqueLeagues={
+ uid:async()=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');return sb.__uid},
+ wallet:async()=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');const r=await sb.rpc('clique_league_wallet');if(r.error)throw new Error(r.error.message);return r.data},
+ list:async(scope='public')=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');if(scope==='public'){const r=await sb.rpc('clique_league_public_list');if(r.error)throw new Error(r.error.message);return r.data||[]}const uid=sb.__uid;const m=await sb.from('clique_league_members').select('league_id').eq('user_id',uid);if(m.error)throw new Error(m.error.message);const ids=(m.data||[]).map(x=>x.league_id);if(!ids.length)return[];const results=await Promise.all(ids.map(async id=>{const r=await sb.rpc('clique_league_single',{p_league:id});if(r.error)throw new Error(r.error.message);return r.data?.[0]}));return results.filter(Boolean)},
+ members:async(id)=>{const sb=await getSB();const r=await sb.rpc('clique_league_player_list',{p_league:id});if(r.error)throw new Error(r.error.message);return r.data||[]},
+ rounds:async(id)=>{const sb=await getSB();const r=await sb.rpc('clique_league_round_list',{p_league:id});if(r.error)throw new Error(r.error.message);return r.data||[]},
+ log:async(id)=>{const sb=await getSB();const r=await sb.rpc('clique_league_log_list',{p_league:id});if(r.error)throw new Error(r.error.message);return (r.data||[]).reverse()},
+ chat:async(id)=>{const sb=await getSB();const r=await sb.rpc('clique_league_chat_list',{p_league:id});if(r.error)throw new Error(r.error.message);return (r.data||[]).reverse()},
+ notices:async()=>{const sb=await getSB();const r=await sb.rpc('clique_league_notices');if(r.error)throw new Error(r.error.message);return r.data||[]},
+ call:async(action,args={})=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');const names={create:'clique_league_create',join:'clique_league_join',start:'clique_league_start',decide:'clique_league_decide',chat:'clique_league_chat_send',forfeit:'clique_league_forfeit',invite:'clique_league_invite',wallet:'clique_league_wallet'},r=await sb.rpc(names[action],args);if(r.error)throw new Error(r.error.message);return r.data},
+ checkout:async(mode,credits=1)=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');const r=await sb.functions.invoke('clique-checkout',{body:{mode,credits,return_url:location.href}});if(r.error)throw new Error(r.error.message||'Checkout is not configured');if(!r.data?.url)throw new Error('Checkout is not configured');location.href=r.data.url}
+};
 window.__clicqueShim.diag=async()=>{const out=[],C2=window.CLICQUE_CONFIG||{};
 out.push({ok:!!(C2.SUPABASE_URL&&!/YOUR/.test(C2.SUPABASE_URL)&&C2.SUPABASE_ANON_KEY&&!/YOUR/.test(C2.SUPABASE_ANON_KEY)),name:'config.js has your Supabase URL and key',hint:'Open www/config.js, paste the Project URL and anon key from Supabase (Project Settings, API), then upload the www folder again.'});
 out.push({ok:!!window.supabase,name:'Supabase library loaded',hint:'The library did not load. Check the internet connection or run npm run vendor.'});

@@ -1,0 +1,2 @@
+[functions.clique-stripe-webhook]
+verify_jwt = false
