@@ -27,6 +27,9 @@ Status reviewed against the repository on 9 November 2026. “In repository” m
 - [x] Document multiplayer backend gaps and correct setup guidance so the existing SQL is not presented as launch-ready.
 - [ ] Implement and review the missing room procedures and access policies after confirming expected behavior against the actual deployed Supabase project.
 - [ ] Improve room recovery, abuse prevention, reporting/blocking, privacy disclosures, and accessibility in code and project documentation.
+- [x] Add starter online-chat report/block controls, local data export/clear, community guidance, and moderation operating notes. These are working-copy changes and do not provide staffed review or server-side account deletion.
+- [x] Add a private-report/deletion-request SQL migration, a manual moderation/deletion runbook, and draft privacy disclosures. Production behavior still depends on reviewed migration deployment, Cron verification, owner contact details, and an assigned moderator.
+- [x] Prepare an initial low-cost marketing pilot plan, draft video scripts, budget ranges, and outcome metrics in [MARKETING-LAUNCH-PLAN.md](MARKETING-LAUNCH-PLAN.md).
 - [ ] Prepare store listing drafts, privacy/terms drafts, icon assets, and Capacitor project changes.
 - [ ] Help diagnose failures from build logs, store review feedback, or a user-provided test report.
 
@@ -36,7 +39,7 @@ Status reviewed against the repository on 9 November 2026. “In repository” m
 - [ ] Create/manage hosting, Supabase, Apple Developer, and Google Play accounts; keep account passwords and private keys out of chat and the repository.
 - [ ] Rotate any provider credential that has ever been committed or shared, then store the replacement only in the provider's secret manager. Do not reuse a leaked credential.
 - [ ] Add the public Supabase project URL and anon client key to the correct web configuration. These client values are visible to users; protect data with server rules.
-- [ ] Supply and approve real business identity, support contact, privacy/retention decisions, legal text, age rating, and monetization choices.
+- [ ] Confirm controller identity and obtain a business postal address for the legal notice; the owner has instructed that their home address must not be published. Support email `archangelproductions@gmail.com`, future 8+ goal, initial 15+ self-declared age gate, weekly routine report review, and urgent response target within 24 hours (no later than 48 hours) have been recorded. Establish monitored urgent escalation and backup coverage; parental consent/age assurance for future under-15 access and French legal review remain unresolved.
 - [ ] Test installation, offline behavior, invites, and complete games on real iPhone and Android devices and different network conditions.
 - [ ] For native builds, provide access to a Mac with Xcode for iOS and a computer with Android Studio for Android. Sign, upload, complete store forms, and respond to review through your own developer accounts.
 - [ ] Review and approve public changes before release, especially database policies, account/payment behavior, and legal claims.
@@ -48,7 +51,7 @@ Status reviewed against the repository on 9 November 2026. “In repository” m
 - [ ] Verify private room codes and contents cannot be read by non-members, room state cannot be forged by participants, and rate limits prevent spam and cost abuse.
 - [ ] Check any existing Supabase deployment before changing its schema. Keep a backup and apply reviewed migrations in a staging project first.
 - [ ] Decide what happens when a host disconnects. The current game host runs the game; closing the host app ends the session.
-- [ ] Add usable player reporting, blocking, moderation response, and retention/deletion behavior before inviting the public.
+- [ ] Apply and verify `supabase/moderation-and-privacy.sql` in staging and production, verify report access denials and Cron cleanup, assign human reviewers, publish contact/age/controller facts, and process account-deletion requests safely around Stripe and league data before inviting the public.
 
 ## Release sequence
 
