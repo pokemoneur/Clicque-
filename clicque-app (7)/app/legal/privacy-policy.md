@@ -25,7 +25,7 @@ By default, the AI contestants and what they remember about you and each other (
 Supabase (database and hosting), Anthropic (AI dialogue), and, if you add them, advertising and purchase providers (for example Google AdMob, RevenueCat, Apple and Google app stores). [Update this list to match what you actually use.]
 
 ## Retention
-Room data: about 24 hours. Reports: up to [90] days. Anonymous account records: until you delete the app data or ask us to delete them.
+Room data: about 24 hours. Closed reports: permanently deleted 7 days after review, unless a documented legal hold applies. Pending reports remain until reviewed. Anonymous account records: until you ask us to delete them; deletion is manually processed.
 
 ## Your rights
 Depending on where you live (for example the EU/UK or California), you can ask to access, correct or delete your data. Write to [EMAIL]. You can also delete the app, which removes data stored on your device.

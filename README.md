@@ -84,8 +84,10 @@ See `NETLIFY.md`: configure Supabase, paste the two keys into `www/config.js`, t
 
 ## Known limits of this first version
 - The web client calls `clicque_room_join`, `clicque_room_heartbeat`, `clicque_room_leave`, and `clicque_room_start`, but their SQL definitions are not present in the maintained `supabase/` source. Online rooms need those procedures deployed; otherwise they will fail.
+- Moderation and account controls are documented in [docs/MODERATION-AND-ACCOUNT-CONTROLS.md](docs/MODERATION-AND-ACCOUNT-CONTROLS.md). A dedicated private report table and account-deletion request queue are scaffolded in `supabase/moderation-and-privacy.sql`; this migration is not applied by the app. A human must monitor reports and manually process account deletion.
 - The current `docs` read policy allows every signed-in player to read every document, including private-room documents. The insert policy also permits broad writes under room paths. Replace these development rules with tested, least-privilege room policies before enabling online play for people outside a trusted pilot.
 - Rules are lenient (any signed-in player can create rooms). Tighten them before a big launch.
 - The room's host runs the game. If the host closes the app, the game ends.
-- No accounts, friends list, purchases or ads yet.
-- Chat filter is a short word list, and report/block is basic. Improve both before launch.
+- Accounts are anonymous; there is no recovery, friends list, or ad system.
+- League purchases use the Stripe web checkout; verify the live functions and payment terms before promotion.
+- Chat filtering is a short word list. Blocks are device-local; moderation needs assigned reviewers and additional server-enforced controls before broad launch.

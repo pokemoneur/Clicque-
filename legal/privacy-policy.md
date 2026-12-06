@@ -1,19 +1,20 @@
-# CLICQUE Privacy Policy (TEMPLATE: have it reviewed before publishing)
+# CLIQUE Privacy Policy (draft; owner details and live configuration must be verified)
 
-_Last updated: [DATE]. Controller: [YOUR NAME / COMPANY], [ADDRESS], contact: [EMAIL]._
+_Draft updated: 6 December 2026. Service name: Clique. Data controller: **Charles Niagne**. Privacy/support: **archangelproductions@gmail.com**. A postal contact address is intentionally omitted pending a suitable business address._
 
 ## What we collect
 - **Nickname and avatar** you choose. A photo avatar stays on your device and is not uploaded.
 - **Gameplay and chat data** in online rooms: your messages, votes and room activity. Rooms are deleted automatically after about 24 hours.
+- **League data** when you join leagues: league membership, display name/avatar, decisions, standings, league chat, and notifications. League data is retained for the league's duration and may remain in logs or legally required billing records afterward; confirm and configure specific cleanup periods before launch.
 - **Anonymous account ID** created automatically so the game can tell players apart. We do not collect your name, email or phone number.
-- **Reports** you send about other players (the message, the player ID, the room).
-- **Basic technical data** (device type, crash logs, IP address) processed by our hosting providers.
+- **Reports** you send about other players (the reported message, reason, player ID, room, and report status). Blocking is stored locally on the reporting device.
+- **Connection and service logs:** Supabase and the website host may process connection metadata (which can include IP address, timestamps, and browser/device details) to operate and secure the service. Confirm the actual hosting, log fields, and retention in each provider's settings before publication. The game itself does not currently have a dedicated crash analytics SDK.
 
 ## How we use it
-To run online games, show chat to players in the same room, keep the service safe (filtering, reports, abuse prevention), and fix bugs.
+To run online games, show room chat to room participants, operate leagues, process payments, receive player reports, maintain the service, and respond to privacy or support requests. Routine reports are reviewed weekly. Urgent safety reports have a response target within 24 hours and no later than 48 hours. This target requires continuous monitoring and a backup reviewer to be in place before it is advertised as a live commitment. Report rows are intended to be readable only by authorized service operators, not ordinary players. Report intake and account deletion requests require the SQL migration `supabase/moderation-and-privacy.sql` to be deployed; until deployment is verified, do not claim those server-side controls are live.
 
 ## AI-written characters
-In some games, AI characters write chat messages. To do this, the game state and recent chat of your room are sent to Claude, an AI model from Anthropic, through our server. We do not send your name or contact details. You can turn this off in Settings.
+In games where AI dialogue is enabled, recent game chat and game context are sent through our server to Anthropic's Claude model to generate character dialogue. The request may include player display names and game events; do not enter sensitive personal information in chat. You can turn AI dialogue off in Settings. Verify current provider retention and regional processing terms before launch.
 
 ## On-device learning
 If you leave "Characters learn from my play" on, the game keeps a small summary of your style on your device (for example common words and tactics). Part of it is included in the AI chat requests described above. You can switch it off or delete it in Settings.
@@ -22,16 +23,19 @@ If you leave "Characters learn from my play" on, the game keeps a small summary 
 By default, the AI contestants and what they remember about you and each other (relationships, voting history) are saved on your device so the next game continues the story. You can switch this off or delete it in Settings.
 
 ## Who receives data
-Supabase (database and hosting), Anthropic (AI dialogue), and, if you add them, advertising and purchase providers (for example Google AdMob, RevenueCat, Apple and Google app stores). [Update this list to match what you actually use.]
+Supabase (authentication, database, and Edge Functions), Anthropic (AI dialogue), the configured website host, and Stripe (checkout and subscription/credit processing). Stripe processes payment details; Clique receives purchase/session identifiers and entitlement/payment status needed to provide the service. App-store billing, advertising, analytics, or other processors should be added here only if enabled. Confirm the current provider list, data regions, subprocessors, and contractual roles before publication.
 
 ## Retention
-Room data: about 24 hours. Reports: up to [90] days. Anonymous account records: until you delete the app data or ask us to delete them.
+Room data: intended to be cleaned up after about 24 hours; verify that cleanup is deployed. League data: retained through the league and the approved post-league retention period; this period still needs an owner decision and implementation. Closed reports: permanently deleted 7 days after moderator review, unless a documented legal hold applies; a daily Supabase Cron cleanup is defined in `supabase/moderation-and-privacy.sql` and must be confirmed running before publication. Pending reports remain until reviewed. Deletion requests: retain only until processing is complete, then remove or anonymize the request identity. Supabase Auth IDs and related records remain until a deletion request is completed; local app data remains until cleared by the user.
 
 ## Your rights
-Depending on where you live (for example the EU/UK or California), you can ask to access, correct or delete your data. Write to [EMAIL]. You can also delete the app, which removes data stored on your device.
+You can ask the controller to access, correct, or delete your personal data using **archangelproductions@gmail.com**. Settings lets you export or clear data saved on this device. Clearing local app data does not remove server records. Settings can submit a private account-deletion request and display a reference number; the request is manually processed, and the account is not deleted until processing is confirmed. Anonymous accounts have no email address or recovery method, so keep the app data/session and the reference number when contacting support. Applicable rights and response procedures depend on the countries where Clique operates; have this notice reviewed for France before publication. A suitable postal contact address still needs to be established before public launch.
+
+## Account controls and moderation
+The current build uses anonymous accounts and does not provide sign-in recovery. Users can locally block players, export local app data, or clear local app data. The app can submit private report and account-deletion requests after the SQL migration is deployed. Deletion is manually processed; it is not immediate or automatic. Do not claim reports are actively reviewed until named moderators are assigned and monitoring the queue.
 
 ## Children
-CLICQUE includes chat with other players and is **not intended for children under [13/16]**. We do not knowingly collect data from them. [Confirm the age limit with a lawyer for your markets.]
+The owner would like to support children from age **8**, but Clique does not currently have parental-consent or child-specific safety features. **The initial release is intended for ages 15 and older only.** A self-declared date-of-birth screen is used as a basic gate; the entered date is checked in the browser and not sent to Clique’s server or retained. Only an age-confirmation flag is saved locally. This is not verified age assurance and can be bypassed by altering local app data. Do not allow under-15 access until French counsel reviews the service and a parental-consent process, reasonable verification, and child-appropriate protections are implemented. In France, consent-based processing by an online service offered directly to a child under 15 generally requires consent from both the child and a holder of parental responsibility. [CNIL information](https://www.cnil.fr/fr/le-cadre-national/la-loi-informatique-et-libertes?lang=fr).
 
 ## Changes
-We will post updates here and change the date above.
+We will post updates here and change the draft date above. This file still contains owner-provided legal placeholders and must not be presented as a completed public policy until those facts and the live configuration are verified.

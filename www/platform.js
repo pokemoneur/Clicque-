@@ -58,6 +58,10 @@ return sample}
 window.claude={use:async name=>{const sb=await getSB();if(!sb)return null;
 if(name==='db')return mkDb(sb);if(name==='user')return mkUser(sb);if(name==='sample')return mkSample(sb);return null}};
 window.__clicqueShim={mkDb,mkUser,mkSample,merge};
+window.__clicqueSafety={
+ submitReport:async({target,room,excerpt,reason,details=''})=>{const sb=await getSB();if(!sb)throw new Error('Clique server is not configured');const r=await sb.rpc('clique_submit_report',{p_target:target,p_room:room,p_excerpt:excerpt,p_reason:reason,p_details:details});if(r.error)throw new Error(r.error.message);return r.data},
+ requestDeletion:async()=>{const sb=await getSB();if(!sb)throw new Error('Clique server is not configured');const r=await sb.rpc('clique_request_account_deletion');if(r.error)throw new Error(r.error.message);return r.data}
+};
 window.__clicqueAdmin={call:async body=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');
 const r=await sb.functions.invoke('admin-config',{body});
 if(r.error){let msg='';try{msg=(await r.error.context.json()).error}catch(e){}throw new Error(msg||String(r.error.message||'error'))}return r.data}};
