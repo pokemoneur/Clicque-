@@ -80,6 +80,7 @@ serve(async (req) => {
     form.set("metadata[purchase_type]", "credits");
     form.set("metadata[credits]", String(credits));
   }
+  form.set("line_items[0][quantity]", "1");
   const response = await fetch(`${stripe}/checkout/sessions`, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded", "Idempotency-Key": crypto.randomUUID() }, body: form });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.url) {
