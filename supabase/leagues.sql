@@ -140,7 +140,7 @@ begin
  if p_days not in (7,14,30) or p_mode not in ('cutthroat','points') or p_visibility not in ('private','public') or p_limit not between 2 and 10 then raise exception 'Invalid league settings'; end if;
  select status='active' and current_period_end>now() into sub_ok from clique_plus_subscriptions where user_id=u;
  select count(*) into active_count from clique_league_members m join clique_leagues x on x.id=m.league_id where m.user_id=u and m.state='joined' and x.status in ('recruiting','active');
- if coalesce(sub_ok,false) and active_count>=5 then raise exception 'Plus members can join up to 5 active leagues'; end if;
+ if active_count>=10 then raise exception 'A player may have up to 10 active leagues'; end if;
  insert into clique_leagues(host_id,title,visibility,duration_days,mode,max_players) values(u,left(trim(p_title),48),p_visibility,p_days,p_mode,p_limit) returning id into l;
  if not coalesce(sub_ok,false) or p_pay_with_credits then
    select balance into w from clique_credit_wallets where user_id=u for update;
@@ -171,7 +171,8 @@ begin
  if n>=x.max_players then raise exception 'This league is full'; end if;
  select status='active' and current_period_end>now() into sub_ok from clique_plus_subscriptions where user_id=u;
  select count(*) into active_count from clique_league_members m join clique_leagues a on a.id=m.league_id where m.user_id=u and m.state='joined' and a.status in ('recruiting','active');
- if coalesce(sub_ok,false) and not p_pay_with_credits then if active_count>=5 then raise exception 'Plus members can join up to 5 active leagues'; end if;
+ if active_count>=10 then raise exception 'A player may have up to 10 active leagues'; end if;
+ if coalesce(sub_ok,false) and not p_pay_with_credits then
  else
    if not p_pay_with_credits then raise exception 'An active Plus subscription or one league credit is required'; end if;
    select balance into w from clique_credit_wallets where user_id=u for update;
@@ -200,7 +201,7 @@ begin
    insert into clique_league_rounds(league_id,round_no,opens_at,deadline,status,current_open) values(p_league,i,now()+make_interval(days=>i-1),now()+make_interval(days=>i-1)+interval '1 hour','scheduled',false) on conflict(league_id,round_no) do nothing;
  end loop;
  insert into clique_league_log(league_id,body) values(p_league,'The first round opens when its scheduled start time arrives.');
- insert into clique_league_log(league_id,body) values(p_league,'Each round is designed for up to 15 minutes of play and has a one-hour decision window.');
+ insert into clique_league_log(league_id,body) values(p_league,'One round opens every day at the same hour; decisions close one hour after it opens.');
  insert into clique_league_notifications(user_id,league_id,kind,body,dedupe_key) select user_id,p_league,'started','The league has officially started. Round 1 is open now.','started:'||p_league||':'||user_id from clique_league_members where league_id=p_league and state='joined' on conflict(dedupe_key) do nothing;
 end $$;
 
@@ -318,7 +319,7 @@ begin
    update clique_league_rounds set status='open',current_open=true where id=r.id;
    insert into clique_league_notifications(user_id,league_id,kind,body,due_at,dedupe_key)
    select m.user_id,r.league_id,case when v.delay=interval '0 minutes' then 'round_open' else 'round_reminder' end,
-     'Round '||r.round_no||' is open. Plan up to 15 minutes to play; decision closes in '||v.label||'.',r.opens_at+v.delay,
+     'Round '||r.round_no||' is open. One round runs each day at this league''s scheduled hour; the decision closes in '||v.label||'.',r.opens_at+v.delay,
      'round:'||r.league_id||':'||r.round_no||':'||m.user_id||':'||v.label
    from clique_league_members m cross join (values(interval '0 minutes','1 hour'),(interval '30 minutes','30 minutes'),(interval '45 minutes','15 minutes'),(interval '55 minutes','5 minutes'),(interval '59 minutes','1 minute')) v(delay,label)
    where m.league_id=r.league_id and m.state='joined' on conflict(dedupe_key) do nothing;

@@ -28,7 +28,7 @@ Run `supabase/schema.sql` first if this project is new, then run `supabase/leagu
 
    Save the webhook signing secret as `STRIPE_WEBHOOK_SECRET` in Supabase.
 
-Checkout is priced server-side: Clique Plus is USD $5/month. League credits cost USD $1 each; available packs are 1, 5, and 10 credits. The game client never receives the Stripe secret key.
+Checkout is priced server-side: Clique Plus is USD $5/month and includes up to 10 active leagues. Every player may have up to 10 active leagues. League credits cost USD $1 each; available packs are 1, 5, and 10 credits. The game client never receives the Stripe secret key.
 
 ## Round scheduler
 
@@ -42,7 +42,7 @@ select cron.schedule(
 );
 ```
 
-The scheduler automatically starts leagues with at least two players after the one-hour recruitment period, cancels smaller groups, scores due rounds, applies automatic choices for missed ballots, and publishes standings notices. If instead you invoke the scheduler over HTTP with `pg_net`, keep its service-role key in Vault and send it in a secured authorization header.
+The scheduler automatically starts leagues with at least two players after the one-hour recruitment period, cancels smaller groups, opens one round each day at the same hour for that league, scores due rounds, applies automatic choices for missed ballots, and publishes standings notices. If instead you invoke the scheduler over HTTP with `pg_net`, keep its service-role key in Vault and send it in a secured authorization header.
 
 ## Notifications
 

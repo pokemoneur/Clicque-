@@ -58,7 +58,7 @@ serve(async (req) => {
         const { error } = await sb.from("clique_plus_subscriptions").upsert({ user_id: userId, stripe_customer_id: session.customer, stripe_subscription_id: sub.id, status, current_period_end: new Date(sub.current_period_end * 1000).toISOString(), updated_at: new Date().toISOString() });
         if (error) throw error;
         await sb.from("clique_plus_pending").delete().eq("user_id", userId);
-        await sb.from("clique_league_notifications").insert({ user_id: userId, kind: "plus_started", body: status === "active" ? "Clique Plus is active. You can use up to five active league slots." : "Your Clique Plus payment needs attention." });
+        await sb.from("clique_league_notifications").insert({ user_id: userId, kind: "plus_started", body: status === "active" ? "Clique Plus is active. You can use up to ten active league slots." : "Your Clique Plus payment needs attention." });
       }
     } else if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
       const sub = event.data.object;
