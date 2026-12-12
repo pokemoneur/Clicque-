@@ -4,6 +4,14 @@
 
 Run `supabase/schema.sql` first if this project is new, then run `supabase/leagues.sql` in the Supabase SQL Editor. The league migration creates league-only tables and RPCs. It does not change `docs`, existing room RPCs, or developer configuration.
 
+## Configure accounts and league eligibility
+
+In Supabase Authentication settings, enable the Email provider, require email confirmation, enable anonymous sign-ins for guest play, and enable manual identity linking so guests can convert their anonymous account without losing its user ID. Add the deployed site URL and `https://pokemoneur.github.io/Clicque-/*` to the allowed redirect URLs (also add the custom domain if you use it). Set the email confirmation template to use Supabase's confirmation link.
+
+The current `supabase/leagues.sql` requires a confirmed email, a password, and the account's age-attestation flag for league and wallet RPCs. After updating this file, run the complete `supabase/leagues.sql` in the Supabase SQL Editor so the database restrictions apply. Deploy the updated checkout function as described below; it checks the same eligibility function before starting payment. Guest play and regular rooms remain available without a member account.
+
+The app validates date of birth locally and sends only an age-attestation flag to Supabase. It does not transmit or retain the entered date of birth. Users verify their email first, then set their password.
+
 ## Configure Stripe
 
 1. In Supabase, set function secrets:

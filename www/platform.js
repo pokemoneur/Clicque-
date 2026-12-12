@@ -6,10 +6,12 @@
 if(window.claude&&window.claude.use)return;
 const C=window.CLICQUE_CONFIG||{};
 let sbP=null;
+let rememberAuth=localStorage.getItem('clique_remember_me')!=='no';
+const authStorage={getItem:async k=>sessionStorage.getItem(k)||localStorage.getItem(k),setItem:async(k,v)=>{if(rememberAuth){localStorage.setItem(k,v);sessionStorage.removeItem(k)}else{sessionStorage.setItem(k,v);localStorage.removeItem(k)}},removeItem:async k=>{localStorage.removeItem(k);sessionStorage.removeItem(k)}};
 function getSB(){if(sbP)return sbP;
 sbP=(async()=>{try{
 if(!window.supabase||!C.SUPABASE_URL||/YOUR/.test(C.SUPABASE_URL))return null;
-const sb=window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
+const sb=window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY,{auth:{storage:authStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let s=(await sb.auth.getSession()).data.session;
 if(!s){const r=await sb.auth.signInAnonymously();if(r.error)return null;s=r.data.session}
 sb.__uid=s.user.id;return sb}catch(e){return null}})();return sbP}
@@ -61,6 +63,17 @@ window.__clicqueShim={mkDb,mkUser,mkSample,merge};
 window.__clicqueSafety={
  submitReport:async({target,room,excerpt,reason,details=''})=>{const sb=await getSB();if(!sb)throw new Error('Clique server is not configured');const r=await sb.rpc('clique_submit_report',{p_target:target,p_room:room,p_excerpt:excerpt,p_reason:reason,p_details:details});if(r.error)throw new Error(r.error.message);return r.data},
  requestDeletion:async()=>{const sb=await getSB();if(!sb)throw new Error('Clique server is not configured');const r=await sb.rpc('clique_request_account_deletion');if(r.error)throw new Error(r.error.message);return r.data}
+};
+window.__clicqueAuth={
+ state:async()=>{const sb=await getSB();if(!sb)throw new Error('Clique account services are not configured');const{data,error}=await sb.auth.getUser();if(error)throw error;const u=data.user;let ready=false,ageConfirmed=false,passwordSet=false;try{const r=await sb.rpc('clique_is_verified_account'),a=await sb.rpc('clique_is_age_confirmed'),p=await sb.rpc('clique_is_password_set');ready=!r.error&&r.data===true;ageConfirmed=!a.error&&a.data===true;passwordSet=!p.error&&p.data===true}catch(e){}return{user:u,anonymous:!!u?.is_anonymous,emailConfirmed:!!u?.email_confirmed_at&&!u?.is_anonymous,verified:!!u?.email_confirmed_at&&!u?.is_anonymous&&ready,email:u?.email||'',ageConfirmed,passwordSet}},
+ signUp:async({email})=>{const sb=await getSB();if(!sb)throw new Error('Clique account services are not configured');const{data,error}=await sb.auth.updateUser({email},{emailRedirectTo:location.origin+location.pathname+'?account=verified'});if(error)throw error;return data.user},
+ setPassword:async password=>{const sb=await getSB();if(!sb)throw new Error('Clique account services are not configured');const{data,error}=await sb.auth.updateUser({password});if(error)throw error;return data.user},
+ confirmAge:async()=>{const sb=await getSB();if(!sb)throw new Error('Clique account services are not configured');const{data,error}=await sb.rpc('clique_confirm_age');if(error)throw error;return data},
+ signIn:async(email,password,remember)=>{rememberAuth=!!remember;localStorage.setItem('clique_remember_me',rememberAuth?'yes':'no');const sb=await getSB();if(!sb)throw new Error('Clique account services are not configured');const session=(await sb.auth.getSession()).data.session;if(session){const key='sb-'+(new URL(C.SUPABASE_URL)).hostname.split('.')[0]+'-auth-token';await authStorage.setItem(key,JSON.stringify(session))}const{data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;return data.user},
+ resend:async email=>{const sb=await getSB();if(!sb)throw new Error('Clique account services are not configured');const{error}=await sb.auth.resend({type:'email_change',email,options:{emailRedirectTo:location.origin+location.pathname+'?account=verified'}});if(error)throw error},
+ resetPassword:async email=>{const sb=await getSB();if(!sb)throw new Error('Clique account services are not configured');const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'?account=reset'});if(error)throw error},
+ signOut:async()=>{const sb=await getSB();if(sb)await sb.auth.signOut({scope:'local'})},
+ clearDevice:async()=>{const sb=await getSB();if(sb)await sb.auth.signOut({scope:'local'});const key='sb-'+(new URL(C.SUPABASE_URL)).hostname.split('.')[0]+'-auth-token';localStorage.removeItem(key);sessionStorage.removeItem(key);localStorage.removeItem('clique_remember_me')}
 };
 window.__clicqueAdmin={call:async body=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');
 const r=await sb.functions.invoke('admin-config',{body});

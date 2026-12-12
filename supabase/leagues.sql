@@ -2,6 +2,36 @@
 -- Apply once in Supabase SQL Editor. Stripe checkout/webhook functions provide paid entitlements.
 begin;
 
+create table if not exists public.clique_account_age_attestations (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  age_confirmed_at timestamptz not null default now()
+);
+alter table public.clique_account_age_attestations enable row level security;
+revoke all on public.clique_account_age_attestations from public,anon,authenticated;
+
+create or replace function public.clique_confirm_age()
+returns void language plpgsql security definer set search_path=pg_catalog,public,pg_temp as $$
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ insert into public.clique_account_age_attestations(user_id) values(auth.uid()) on conflict(user_id) do nothing;
+end $$;
+revoke all on function public.clique_confirm_age() from public,anon;
+grant execute on function public.clique_confirm_age() to authenticated;
+
+create or replace function public.clique_is_age_confirmed()
+returns boolean language sql stable security definer set search_path=pg_catalog,public,pg_temp as $$
+ select exists(select 1 from public.clique_account_age_attestations where user_id=auth.uid());
+$$;
+revoke all on function public.clique_is_age_confirmed() from public,anon;
+grant execute on function public.clique_is_age_confirmed() to authenticated;
+
+create or replace function public.clique_is_password_set()
+returns boolean language sql stable security definer set search_path=pg_catalog,auth,pg_temp as $$
+ select exists(select 1 from auth.users where id=auth.uid() and encrypted_password is not null);
+$$;
+revoke all on function public.clique_is_password_set() from public,anon;
+grant execute on function public.clique_is_password_set() to authenticated;
+
 create table if not exists public.clique_plus_subscriptions (
   user_id uuid primary key references auth.users(id) on delete cascade,
   stripe_customer_id text unique,
@@ -94,9 +124,24 @@ alter table public.clique_league_log enable row level security;
 alter table public.clique_league_notifications enable row level security;
 alter table public.clique_stripe_events enable row level security;
 
+create or replace function public.clique_is_verified_account()
+returns boolean language sql stable security definer set search_path=pg_catalog,public,auth,pg_temp as $$
+ select exists(select 1 from auth.users u where u.id=auth.uid() and u.is_anonymous=false and u.email_confirmed_at is not null and u.encrypted_password is not null) and public.clique_is_age_confirmed();
+$$;
+revoke all on function public.clique_is_verified_account() from public,anon;
+grant execute on function public.clique_is_verified_account() to authenticated;
+
+create or replace function public.clique_require_verified_account()
+returns void language plpgsql stable security definer set search_path=pg_catalog,public,auth,pg_temp as $$
+begin
+ if not public.clique_is_verified_account() then raise exception 'Verified Clique account required. Sign up free, verify your email, and set a password.'; end if;
+end $$;
+revoke all on function public.clique_require_verified_account() from public,anon,authenticated;
+grant execute on function public.clique_require_verified_account() to authenticated;
+
 create or replace function public.clique_is_league_member(p_league uuid)
 returns boolean language sql stable security definer set search_path=pg_catalog,public,pg_temp as $$
- select exists(select 1 from public.clique_league_members where league_id=p_league and user_id=auth.uid());
+ select public.clique_is_verified_account() and exists(select 1 from public.clique_league_members where league_id=p_league and user_id=auth.uid());
 $$;
 revoke all on function public.clique_is_league_member(uuid) from public,anon,authenticated;
 grant execute on function public.clique_is_league_member(uuid) to authenticated;
@@ -134,6 +179,7 @@ create or replace function public.clique_league_create(p_title text,p_visibility
 returns uuid language plpgsql security definer set search_path=pg_catalog,public,pg_temp as $$
 declare u uuid:=auth.uid(); l uuid; active_count integer; sub_ok boolean; w integer;
 begin
+ perform public.clique_require_verified_account();
  if u is null then raise exception 'Sign in required'; end if;
  perform pg_advisory_xact_lock(hashtextextended(u::text,0));
  if p_title is null or length(trim(p_title))<2 or p_name is null or length(trim(p_name))<1 then raise exception 'League name and player name are required'; end if;
@@ -159,6 +205,7 @@ create or replace function public.clique_league_join(p_league uuid,p_name text,p
 returns void language plpgsql security definer set search_path=pg_catalog,public,pg_temp as $$
 declare u uuid:=auth.uid(); x clique_leagues%rowtype; n integer; sub_ok boolean; active_count integer; w integer;
 begin
+ perform public.clique_require_verified_account();
  if u is null then raise exception 'Sign in required'; end if;
  perform pg_advisory_xact_lock(hashtextextended(u::text,0));
  if p_name is null or length(trim(p_name))<1 then raise exception 'Player name is required'; end if;
@@ -190,6 +237,7 @@ create or replace function public.clique_league_start(p_league uuid)
 returns void language plpgsql security definer set search_path=pg_catalog,public,pg_temp as $$
 declare u uuid:=auth.uid(); x clique_leagues%rowtype; n integer; i integer;
 begin
+ perform public.clique_require_verified_account();
  if u is null then raise exception 'Sign in required'; end if;
  select * into x from clique_leagues where id=p_league for update;
  if x.host_id is distinct from u then raise exception 'Only the host can start this league'; end if;
@@ -209,6 +257,7 @@ create or replace function public.clique_league_decide(p_round uuid,p_target uui
 returns void language plpgsql security definer set search_path=pg_catalog,public,pg_temp as $$
 declare u uuid:=auth.uid(); r clique_league_rounds%rowtype; x clique_leagues%rowtype;
 begin
+ perform public.clique_require_verified_account();
  if u is null then raise exception 'Sign in required'; end if;
  if u is null then raise exception 'Sign in required'; end if;
  select * into r from clique_league_rounds where id=p_round for update;
@@ -223,6 +272,7 @@ end $$;
 create or replace function public.clique_league_chat_send(p_league uuid,p_body text,p_name text)
 returns void language plpgsql security definer set search_path=pg_catalog,public,pg_temp as $$
 begin
+ perform public.clique_require_verified_account();
  if auth.uid() is null or p_body is null or length(trim(p_body))=0 or p_name is null or length(trim(p_name))=0 then raise exception 'Message and player name are required'; end if;
  if length(trim(p_name))>24 then raise exception 'Player name is too long'; end if;
  if not exists(select 1 from clique_league_members where league_id=p_league and user_id=auth.uid() and state in ('joined','eliminated')) then raise exception 'League member required'; end if;
@@ -233,6 +283,7 @@ create or replace function public.clique_league_forfeit(p_league uuid)
 returns void language plpgsql security definer set search_path=pg_catalog,public,pg_temp as $$
 declare u uuid:=auth.uid();
 begin
+ perform public.clique_require_verified_account();
  if u is null then raise exception 'Sign in required'; end if;
  perform pg_advisory_xact_lock(hashtextextended(u::text,0));
  if not exists(select 1 from clique_league_members where league_id=p_league and user_id=u and state='joined') then raise exception 'No active league entry'; end if;
@@ -245,6 +296,7 @@ create or replace function public.clique_league_invite(p_league uuid,p_email tex
 returns void language plpgsql security definer set search_path=pg_catalog,public,pg_temp as $$
 declare l clique_leagues%rowtype;
 begin
+ perform public.clique_require_verified_account();
  select * into l from clique_leagues where id=p_league and host_id=auth.uid() and status='recruiting';
  if not found or l.visibility<>'private' then raise exception 'Only the host can invite to a recruiting private league'; end if;
  if p_email is null or p_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$' then raise exception 'Enter a valid email address'; end if;
@@ -257,7 +309,7 @@ end $$;
 
 create or replace function public.clique_league_wallet()
 returns jsonb language sql security definer set search_path=pg_catalog,public,pg_temp as $$
- select jsonb_build_object('credits',coalesce((select balance from clique_credit_wallets where user_id=auth.uid()),0),'plus',coalesce((select status='active' and current_period_end>now() from clique_plus_subscriptions where user_id=auth.uid()),false),'period_end',(select current_period_end from clique_plus_subscriptions where user_id=auth.uid()));
+ select jsonb_build_object('credits',coalesce((select balance from clique_credit_wallets where user_id=auth.uid()),0),'plus',coalesce((select status='active' and current_period_end>now() from clique_plus_subscriptions where user_id=auth.uid()),false),'period_end',(select current_period_end from clique_plus_subscriptions where user_id=auth.uid())) from (select public.clique_is_verified_account() as ok) access where access.ok;
 $$;
 
 drop function if exists public.clique_league_public_list();
@@ -266,7 +318,7 @@ returns table(id uuid,title text,visibility text,duration_days integer,mode text
 language sql stable security definer set search_path=pg_catalog,public,pg_temp as $$
  select l.id,l.title,l.visibility,l.duration_days,l.mode,l.status,l.max_players,l.recruit_deadline,l.created_at,
    (select count(*) from public.clique_league_members m where m.league_id=l.id and m.state='joined'),l.host_id,null::text
- from public.clique_leagues l where l.visibility='public' and l.status='recruiting' and l.recruit_deadline>now()
+ from public.clique_leagues l where public.clique_is_verified_account() and l.visibility='public' and l.status='recruiting' and l.recruit_deadline>now()
  order by l.created_at desc limit 100;
 $$;
 
@@ -276,7 +328,7 @@ language sql stable security definer set search_path=pg_catalog,public,pg_temp a
  select l.id,l.host_id,l.title,l.visibility,l.duration_days,l.mode,l.status,l.max_players,
    case when l.host_id=auth.uid() and l.visibility='private' then l.invite_code else null::text end,
    l.recruit_deadline,l.starts_at,l.ends_at,l.current_round,l.created_at
- from public.clique_leagues l where l.id=p_league and public.clique_is_league_member(l.id);
+ from public.clique_leagues l where public.clique_is_verified_account() and l.id=p_league and public.clique_is_league_member(l.id);
 $$;
 
 create or replace function public.clique_credit_purchase(p_user uuid,p_credits integer,p_reference text)
@@ -398,7 +450,7 @@ language sql stable security definer set search_path=pg_catalog,public,pg_temp a
  select m.user_id,m.display_name,m.avatar,m.state,m.score,m.placement,m.joined_at,l.host_id
  from public.clique_league_members m
  join public.clique_leagues l on l.id=m.league_id
- where m.league_id=p_league and public.clique_is_league_member(p_league)
+ where m.league_id=p_league and public.clique_is_verified_account() and public.clique_is_league_member(p_league)
  order by m.placement nulls last,m.score desc,m.joined_at;
 $$;
 
@@ -408,27 +460,28 @@ returns table(id uuid,round_no integer,opens_at timestamptz,deadline timestamptz
 language sql stable security definer set search_path=pg_catalog,public,pg_temp as $$
  select r.id,r.round_no,r.opens_at,r.deadline,r.status,r.result,d.target_user_id,coalesce(d.is_automatic,false)
  from public.clique_league_rounds r left join public.clique_league_decisions d on d.round_id=r.id and d.user_id=auth.uid()
- where r.league_id=p_league and public.clique_is_league_member(p_league) order by r.round_no;
+ where r.league_id=p_league and public.clique_is_verified_account() and public.clique_is_league_member(p_league) order by r.round_no;
 $$;
 
 create or replace function public.clique_league_log_list(p_league uuid)
 returns table(id bigint,body text,created_at timestamptz)
 language sql stable security definer set search_path=pg_catalog,public,pg_temp as $$
  select l.id,l.body,l.created_at from public.clique_league_log l
- where l.league_id=p_league and public.clique_is_league_member(p_league) order by l.created_at desc limit 100;
+ where l.league_id=p_league and public.clique_is_verified_account() and public.clique_is_league_member(p_league) order by l.created_at desc limit 100;
 $$;
 
 create or replace function public.clique_league_chat_list(p_league uuid)
 returns table(id bigint,user_id uuid,display_name text,body text,created_at timestamptz)
 language sql stable security definer set search_path=pg_catalog,public,pg_temp as $$
  select c.id,c.user_id,c.display_name,c.body,c.created_at from public.clique_league_chat c
- where c.league_id=p_league and public.clique_is_league_member(p_league) order by c.created_at desc limit 100;
+ where c.league_id=p_league and public.clique_is_verified_account() and public.clique_is_league_member(p_league) order by c.created_at desc limit 100;
 $$;
 
 create or replace function public.clique_league_notices()
 returns table(id bigint,league_id uuid,kind text,body text)
 language plpgsql security definer set search_path=pg_catalog,public,pg_temp as $$
 begin
+ perform public.clique_require_verified_account();
  return query update public.clique_league_notifications n set read_at=now()
  where n.user_id=auth.uid() and n.read_at is null and n.due_at<=now()
  returning n.id,n.league_id,n.kind,n.body;

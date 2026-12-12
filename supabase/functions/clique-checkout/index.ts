@@ -16,6 +16,8 @@ serve(async (req) => {
   const userClient = createClient(url, anon, { global: { headers: { Authorization: auth } } });
   const { data: { user }, error } = await userClient.auth.getUser();
   if (error || !user) return json({ error: "Sign in required." }, 401);
+  const { data: eligible, error: eligibilityError } = await userClient.rpc("clique_is_verified_account");
+  if (eligibilityError || eligible !== true) return json({ error: "A verified Clique account is required to buy league credits or Plus." }, 403);
   const body = await req.json().catch(() => ({}));
   const origin = req.headers.get("origin") || "";
   if (!/^https:\/\//.test(origin) && !/^http:\/\/localhost(?::\d+)?$/.test(origin)) return json({ error: "Use Clique from its secure website to check out." }, 400);
