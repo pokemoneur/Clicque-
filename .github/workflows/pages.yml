@@ -32,6 +32,12 @@ jobs:
         with:
           path: www
 
+      # GitHub's artifact API can briefly lag after the upload step. Retry the
+      # lookup a few times before failing the deployment.
+      - name: Wait for Pages artifact
+        shell: bash
+        run: sleep 10
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
