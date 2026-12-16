@@ -77,6 +77,9 @@ Notes: model names on build.nvidia.com change over time, so check the current li
 ## Netlify (friends can play and test)
 See `NETLIFY.md`: configure Supabase, paste the two keys into `www/config.js`, then drag the `www` folder onto https://app.netlify.com/drop.
 
+## Optional online voice chat
+Hosts can enable opt-in mic chat when creating an online room. Read [docs/ONLINE-VOICE-SETUP.md](docs/ONLINE-VOICE-SETUP.md) and apply `supabase/voice-chat.sql` before using it. Direct voice may need a TURN relay on restrictive networks.
+
 ## What the AI characters learn
 - **From you:** your style, words and tactics are remembered on your phone between games (Settings: on/off, and a Forget button).
 - **From games:** they learn which behaviors get players voted out (silence, piling up accusations) and adjust, and they keep this between games.
@@ -84,6 +87,7 @@ See `NETLIFY.md`: configure Supabase, paste the two keys into `www/config.js`, t
 
 ## Known limits of this first version
 - The web client calls `clicque_room_join`, `clicque_room_heartbeat`, `clicque_room_leave`, and `clicque_room_start`, but their SQL definitions are not present in the maintained `supabase/` source. Online rooms need those procedures deployed; otherwise they will fail.
+- Online voice requires the additional private Realtime membership policies in `supabase/voice-chat.sql`; voice is a beta feature and the current STUN-only setup may not connect through restrictive NATs.
 - Moderation and account controls are documented in [docs/MODERATION-AND-ACCOUNT-CONTROLS.md](docs/MODERATION-AND-ACCOUNT-CONTROLS.md). A dedicated private report table and account-deletion request queue are scaffolded in `supabase/moderation-and-privacy.sql`; this migration is not applied by the app. A human must monitor reports and manually process account deletion.
 - The current `docs` read policy allows every signed-in player to read every document, including private-room documents. The insert policy also permits broad writes under room paths. Replace these development rules with tested, least-privilege room policies before enabling online play for people outside a trusted pilot.
 - Rules are lenient (any signed-in player can create rooms). Tighten them before a big launch.

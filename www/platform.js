@@ -59,6 +59,13 @@ sample.json=async(input,o)=>{const r=await sample(input,o),m=r.text.match(/[\[{]
 return sample}
 window.claude={use:async name=>{const sb=await getSB();if(!sb)return null;
 if(name==='db')return mkDb(sb);if(name==='user')return mkUser(sb);if(name==='sample')return mkSample(sb);return null}};
+// Private, room-scoped WebRTC signaling. Supabase RLS must verify room membership.
+window.__clicqueVoice={open:async(code,onSignal)=>{const sb=await getSB();if(!sb)throw new Error('Clique voice services are not configured.');
+const channel=sb.channel('clique-voice-'+String(code),{config:{private:true,broadcast:{self:false}}});
+channel.on('broadcast',{event:'signal'},({payload})=>{try{onSignal&&onSignal(payload)}catch(e){}});
+await new Promise((resolve,reject)=>{let done=false;const timer=setTimeout(()=>{if(!done){done=true;reject(new Error('Voice channel timed out. Apply supabase/voice-chat.sql, then retry.'))}},12000);
+channel.subscribe(status=>{if(done)return;if(status==='SUBSCRIBED'){done=true;clearTimeout(timer);resolve()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){done=true;clearTimeout(timer);reject(new Error('Could not join the protected voice channel. Apply supabase/voice-chat.sql and confirm you joined this room.'))}})});
+return{send:payload=>channel.send({type:'broadcast',event:'signal',payload}),close:()=>sb.removeChannel(channel)}}};
 window.__clicqueShim={mkDb,mkUser,mkSample,merge};
 window.__clicqueSafety={
  submitReport:async({target,room,excerpt,reason,details=''})=>{const sb=await getSB();if(!sb)throw new Error('Clique server is not configured');const r=await sb.rpc('clique_submit_report',{p_target:target,p_room:room,p_excerpt:excerpt,p_reason:reason,p_details:details});if(r.error)throw new Error(r.error.message);return r.data},

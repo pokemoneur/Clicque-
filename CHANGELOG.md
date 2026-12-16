@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Online room hosts can optionally enable peer-to-peer mic chat. Players opt in individually, can mute/leave, and only room members can access private voice signaling after applying the Supabase migration.
+- Avatar selection now has original emoji archetype groups and separate camera and gallery actions; photo avatars remain local to the device.
+
 ## 0.11.0
 - New bonus round: Swap Round. An eliminated player comes back and an active player must leave. Who comes back and who leaves are decided by any combination of the players, the eliminated players and the AI (each side can have a different combination). It counts as one of the game's revival rounds.
 - Solo: choose the chat length (or no chat) on the start screen, with the estimated game length updating live.

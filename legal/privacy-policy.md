@@ -1,9 +1,10 @@
 # CLIQUE Privacy Policy (draft; owner details and live configuration must be verified)
 
-_Draft updated: 6 December 2026. Service name: Clique. Data controller: **Charles Niagne**. Privacy/support: **archangelproductions@gmail.com**. A postal contact address is intentionally omitted pending a suitable business address._
+_Draft updated: 16 December 2026. Service name: Clique. Data controller: **Charles Niagne**. Privacy/support: **archangelproductions@gmail.com**. A postal contact address is intentionally omitted pending a suitable business address._
 
 ## What we collect
 - **Nickname and avatar** you choose. A photo avatar stays on your device and is not uploaded.
+- **Optional online voice chat:** only in rooms whose host enabled voice, and only after you choose Join voice and grant microphone permission. Live audio is sent to other opted-in room participants using WebRTC. Clique does not record or store voice audio. Supabase Realtime carries temporary connection-signaling data (offers, answers, and network candidates), not the audio conversation. You can mute your microphone or leave voice at any time. Apply `supabase/voice-chat.sql` for member-only signaling access before enabling this feature in a public deployment.
 - **Gameplay and chat data** in online rooms: your messages, votes and room activity. Rooms are deleted automatically after about 24 hours.
 - **League data** when you join leagues: league membership, display name/avatar, decisions, standings, league chat, and notifications. League data is retained for the league's duration and may remain in logs or legally required billing records afterward; confirm and configure specific cleanup periods before launch.
 - **Account ID and email** for players who choose a free account. Supabase stores the email, password credential, email-verification state, and a self-declared age-confirmation flag. A pending signup email may be stored on the device so verification can be resumed; clearing local app data removes it. Guests keep an anonymous account ID and do not provide an email. The date of birth is checked in the browser and is not sent to Clique or stored. Passwords are handled by Supabase Auth and are not readable by Clique.

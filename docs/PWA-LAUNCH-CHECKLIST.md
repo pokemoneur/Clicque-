@@ -41,6 +41,7 @@ Status reviewed against the repository on 9 November 2026. “In repository” m
 - [ ] Add the public Supabase project URL and anon client key to the correct web configuration. These client values are visible to users; protect data with server rules.
 - [ ] Confirm controller identity and obtain a business postal address for the legal notice; the owner has instructed that their home address must not be published. Support email `archangelproductions@gmail.com`, future 8+ goal, initial 15+ self-declared age gate, weekly routine report review, and urgent response target within 24 hours (no later than 48 hours) have been recorded. Establish monitored urgent escalation and backup coverage; parental consent/age assurance for future under-15 access and French legal review remain unresolved.
 - [ ] Test installation, offline behavior, invites, and complete games on real iPhone and Android devices and different network conditions.
+- [ ] Before enabling optional voice publicly, apply and verify `supabase/voice-chat.sql`, configure a TURN relay for restrictive networks, add voice-participant report/block handling, and test mic permission, mute/leave, and native Capacitor permissions on real devices.
 - [ ] For native builds, provide access to a Mac with Xcode for iOS and a computer with Android Studio for Android. Sign, upload, complete store forms, and respond to review through your own developer accounts.
 - [ ] Review and approve public changes before release, especially database policies, account/payment behavior, and legal claims.
 
