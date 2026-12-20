@@ -113,8 +113,8 @@ a{color:var(--ac2)}
 <script src="vendor/supabase.js"></script>
 <script>window.supabase||document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>')</script>
 <script src="platform.js"></script>
-<script src="league-rounds.js?v=19"></script>
-<link rel="stylesheet" href="league-rounds.css?v=19">
+<script src="league-rounds.js?v=20"></script>
+<link rel="stylesheet" href="league-rounds.css?v=20">
 <script>
 /* ---------- utils, config ---------- */
 const EMO=['🦊','🐺','🦉','🐯','🐼','🦄','🐙','🦁','🐸'];
@@ -435,7 +435,16 @@ async function leagueCheckoutReturn(){const u=new URL(location.href),outcome=u.s
 async function leagueJoinCredit(id,invite){sessionStorage.setItem('cliqueLeagueJoinPending',JSON.stringify({id,invite:invite||''}));sessionStorage.setItem('cliqueLeagueJoinId',id);await leagueCheckout('credits',1,'join')}
 function countActiveLeagues(){return LEAGUE_CACHE.filter(l=>l.status==='active'||l.status==='recruiting').length}
 async function leagueJoin(id){if(!await accountRequired('Online Leagues'))return;const api=LAPI(),invite=new URL(location.href).searchParams.get('invite')||'';try{const w=await api.wallet();let useCredits=!w.plus;if(w.beta)useCredits=false;else if(w.plus)useCredits=confirm('Use your Clique Plus active-league slot? Choose Cancel to pay $1 instead.');if(countActiveLeagues()>=10){alert('You already have the maximum of 10 active leagues.');return}if(!w.beta&&useCredits&&(w.credits||0)<1){await leagueJoinCredit(id,invite);return}await api.call('join',{p_league:id,p_name:CFG.name,p_avatar:CFG.avatar,p_invite:invite,p_pay_with_credits:useCredits});alert('You joined the league.');await leagueHub('current');await leagueOpen(id)}catch(e){alert(e.message)}}
-async function leagueInvite(id,code){const email=prompt('Invite a registered Clique player by email, or cancel to copy a private link:');if(email){try{await LAPI().call('invite',{p_league:id,p_email:email.trim()});alert('Invite notification sent inside Clique.');return}catch(e){if(!confirm(e.message+' Copy the invite link instead?'))return}}const u=new URL(location.href);u.searchParams.set('league',id);u.searchParams.set('invite',code);const link=u.toString();if(navigator.clipboard?.writeText)navigator.clipboard.writeText(link).then(()=>alert('Invite link copied. Send it to friends.'),()=>prompt('Copy this private league invite link:',link));else prompt('Copy this private league invite link:',link)}
+function leagueInviteHref(id,code=''){
+ const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('league',id);
+ if(code)u.searchParams.set('invite',code);return u.href;
+}
+async function leagueCopyLink(id,code){
+ const link=leagueInviteHref(id,code);
+ try{await navigator.clipboard.writeText(link);alert('League join link copied.')}
+ catch(e){prompt('Copy this league join link:',link)}
+}
+async function leagueInvite(id,code){const email=prompt('Invite a registered Clique player by email, or cancel to copy a league link:');if(email){try{await LAPI().call('invite',{p_league:id,p_email:email.trim()});alert('Invite notification sent inside Clique.');return}catch(e){if(!confirm(e.message+' Copy the invite link instead?'))return}}await leagueCopyLink(id,code)}
 async function leagueOpen(id){
   LEAGUE_PICK=id;const api=LAPI();
   screen(hdr('League status',"leagueHub('current')")+'<div class="card">Loading player board…</div>');
@@ -454,6 +463,11 @@ async function leagueOpen(id){
     if(q('leagueStartNow'))q('leagueStartNow').onclick=()=>leagueStart(id);
     if(q('leagueInviteNow'))q('leagueInviteNow').onclick=()=>leagueInvite(id,l.invite_code||'');
     if(q('leagueInviteAiNow'))q('leagueInviteAiNow').onclick=()=>leagueInviteAI(id,openSeats);
+    const sharing=document.createElement('div');sharing.className='card';sharing.innerHTML='<h3>Share league</h3><button class="btn ghost" id="leagueCopyJoin">🔗 Copy join link</button><a class="btn ghost" id="leagueSmsJoin">📩 Share by text</a>';
+    q('leagueRoundControls').appendChild(sharing);
+    const shareCode=l.visibility==='private'?(l.invite_code||''):'';
+    q('leagueCopyJoin').onclick=()=>leagueCopyLink(id,shareCode);
+    q('leagueSmsJoin').href='sms:?&body='+encodeURIComponent('Join my Clique league '+(l.title||'')+'! '+leagueInviteHref(id,shareCode));
     q('leagueExtraStatus').innerHTML='<div class="card"><h3>Recent round results</h3>'+rounds.filter(x=>x.status==='scored').slice(-3).reverse().map(r=>leagueRoundOutcome(r,mem,l.mode)).join('')+'</div><div class="card"><h3>League chat</h3><div class="log">'+chat.map(m=>'<p class="msg"><b>'+esc(m.display_name)+':</b> '+esc(m.body)+'</p>').join('')+'</div><div class="row"><input id="lc" maxlength="500" placeholder="Message the league"><button class="btn" onclick="leagueSend(\''+id+'\')">Send</button></div></div><div class="card"><h3>Recent log</h3>'+log.slice(-6).map(x=>'<p>'+esc(x.body)+'</p>').join('')+'</div>';
     await leagueStatusProgress(id,rounds,mem);
   }catch(e){if(LEAGUE_PICK===id)screen(hdr('League status',"leagueHub('current')")+'<div class="card">'+esc(e.message)+'</div>')}
