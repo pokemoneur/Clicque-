@@ -1,7 +1,7 @@
--- Keep every league in a player's history, including after forfeiting.
+-- Keep completed entries in Current Leagues, but remove a forfeited entry.
 -- Run after supabase/leagues.sql (and league-beta-test.sql when enabled).
--- The membership row is separate from the league; forfeiting must not delete
--- the player's history. Keep completed and forfeited entries in Current Leagues.
+-- A forfeiting player should no longer see that league in Current Leagues;
+-- other participants keep their league and history.
 drop function if exists public.clique_league_my_list();
 create or replace function public.clique_league_my_list()
 returns table(
@@ -22,7 +22,7 @@ language sql stable security definer set search_path=pg_catalog,public,pg_temp a
         l.current_round,mine.state
  from public.clique_leagues l
  join public.clique_league_members mine on mine.league_id=l.id and mine.user_id=auth.uid()
- where public.clique_is_verified_account()
+ where public.clique_is_verified_account() and mine.state<>'forfeited'
  order by l.created_at desc
  limit 100;
 $$;
