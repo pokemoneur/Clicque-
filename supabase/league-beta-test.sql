@@ -40,11 +40,11 @@ begin
  if u is null then raise exception 'Sign in required'; end if;
  perform pg_advisory_xact_lock(hashtextextended(u::text,0));
  if p_title is null or length(trim(p_title))<2 or p_name is null or length(trim(p_name))<1 then raise exception 'League name and player name are required'; end if;
- if p_days not in (7,14,30) or p_mode not in ('cutthroat','points') or p_visibility not in ('private','public') or p_limit not between 2 and 10 then raise exception 'Invalid league settings'; end if;
+ if (p_mode='points' and p_days not in (7,14,30)) or p_mode not in ('cutthroat','points') or p_visibility not in ('private','public') or p_limit not between 2 and 10 then raise exception 'Invalid league settings'; end if;
  select status='active' and current_period_end>now() into sub_ok from clique_plus_subscriptions where user_id=u;
  select count(distinct m.league_id) into active_count from clique_league_members m join clique_leagues x on x.id=m.league_id where m.user_id=u and m.state='joined' and x.status in ('recruiting','active');
  if active_count>=10 then raise exception 'A player may have up to 10 active leagues'; end if;
- insert into clique_leagues(host_id,title,visibility,duration_days,mode,max_players) values(u,left(trim(p_title),48),p_visibility,p_days,p_mode,p_limit) returning id into l;
+ insert into clique_leagues(host_id,title,visibility,duration_days,mode,max_players) values(u,left(trim(p_title),48),p_visibility,case when p_mode='cutthroat' then p_limit else p_days end,p_mode,p_limit) returning id into l;
  if not public.clique_is_league_beta_user() and (not coalesce(sub_ok,false) or p_pay_with_credits) then
    select balance into w from clique_credit_wallets where user_id=u for update;
    if coalesce(w,0)<1 then raise exception 'One credit is required to create a league'; end if;
@@ -102,7 +102,8 @@ begin
  if x.status<>'recruiting' then raise exception 'League already started'; end if;
  select (select count(*) from clique_league_members where league_id=p_league and state='joined')+(select count(*) from clique_league_ai_members where league_id=p_league and state='joined') into n;
  if n<2 then raise exception 'At least two players are required'; end if;
- update clique_leagues set status='active',starts_at=now(),ends_at=now()+make_interval(days=>x.duration_days),current_round=1 where id=p_league;
+ if x.mode='cutthroat' then x.duration_days:=n; end if;
+ update clique_leagues set status='active',duration_days=x.duration_days,starts_at=now(),ends_at=now()+make_interval(days=>x.duration_days),current_round=1 where id=p_league;
  for i in 1..x.duration_days loop
    insert into clique_league_rounds(league_id,round_no,opens_at,deadline,status,current_open) values(p_league,i,now()+make_interval(days=>i-1),now()+make_interval(days=>i-1)+interval '1 hour','scheduled',false) on conflict(league_id,round_no) do nothing;
  end loop;
@@ -173,7 +174,8 @@ begin
  for r in select * from clique_leagues where status='recruiting' and recruit_deadline<=now() order by recruit_deadline limit 100 for update skip locked loop
    select (select count(*) from clique_league_members where league_id=r.id and state='joined')+(select count(*) from clique_league_ai_members where league_id=r.id and state='joined') into active_count;
    if active_count>=2 then
-     update clique_leagues set status='active',starts_at=now(),ends_at=now()+make_interval(days=>duration_days),current_round=1 where id=r.id;
+     if r.mode='cutthroat' then r.duration_days:=active_count; end if;
+     update clique_leagues set status='active',duration_days=r.duration_days,starts_at=now(),ends_at=now()+make_interval(days=>r.duration_days),current_round=1 where id=r.id;
    insert into clique_league_rounds(league_id,round_no,opens_at,deadline,status,current_open) values(r.id,1,now(),now()+interval '1 hour','scheduled',false) on conflict(league_id,round_no) do nothing;
      for i in 2..r.duration_days loop
        insert into clique_league_rounds(league_id,round_no,opens_at,deadline,status,current_open) values(r.id,i,now()+make_interval(days=>i-1),now()+make_interval(days=>i-1)+interval '1 hour','scheduled',false) on conflict(league_id,round_no) do nothing;

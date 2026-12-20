@@ -43,7 +43,7 @@ async function leagueRoundPage(id,rid) {
   screen(hdr('Round '+r.round_no,"leagueRounds('"+id+"')")+
    '<div class="card"><h3>Player status</h3><p class="muted">Opens '+leagueLocalTime(r.opens_at)+' · closes '+leagueLocalTime(r.deadline)+'</p>'+
    mem.map(m=>'<div class="league-player-row"><span>'+esc(m.avatar||'😎')+' '+esc(m.display_name)+(m.user_id===uid?' (you)':'')+'</span>'+leagueProgressBadge(leaguePlayerProgress(r,m,rows))+'</div>').join('')+'</div>'+
-   (canChoose?'<div class="card"><h3>Your decision</h3>'+mem.filter(m=>m.state==='joined'&&m.user_id!==uid).map(m=>'<button class="btn ghost" onclick="leagueDecidePage(\''+id+'\',\''+rid+'\',\''+m.user_id+'\')">'+(l.mode==='points'?'Support':'Eliminate')+' '+esc(m.display_name)+'</button>').join('')+'</div>':'')+
+   (canChoose?'<div class="card"><h3>Your decision</h3>'+mem.filter(m=>m.state==='joined'&&m.user_id!==uid).map(m=>'<button class="btn ghost" onclick="leagueDecidePage(\''+id+'\',\''+rid+'\',\''+m.user_id+'\')">'+(l.mode==='points'?'Vote for':'Eliminate')+' '+esc(m.display_name)+'</button>').join('')+'</div>':'')+
    (r.status==='scored'?leagueRoundOutcome(r,mem,l.mode):'')+
    '<button class="btn" onclick="leagueOpen(\''+id+'\')">Done · Back to status</button>');
  }catch(e){alert(e.message)}
