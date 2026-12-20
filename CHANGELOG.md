@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Forfeiting keeps a league in Current Leagues as history and labels the player's entry as forfeited.
+- Beta and paid leagues use the same league records, daily scheduler, and scoring path. Beta access and AI invitations remain restricted to the approved beta account.
 - Online room hosts can optionally enable peer-to-peer mic chat. Players opt in individually, can mute/leave, and only room members can access private voice signaling after applying the Supabase migration.
 - Avatar selection now has original emoji archetype groups and separate camera and gallery actions; photo avatars remain local to the device.
 
