@@ -1,8 +1,9 @@
 function leagueProgressBadge(status) {
- const labels={completed:'✓ Completed',automatic:'✓ Automatic',pending:'● Impending',scheduled:'○ Scheduled',inactive:'— Inactive',unknown:'— Unavailable'};
+ const labels={completed:'✓ Completed',automatic:'✓ Automatic',pending:'● Pending',scheduled:'○ Scheduled',inactive:'— Inactive',unknown:'— Unavailable'};
  return '<span class="league-progress '+status+'">'+labels[status]+'</span>';
 }
 function leaguePlayerProgress(r,m,rows) {
+ if(!rows&&r.decision_target&&m.user_id===window.__leagueBoardUid)return 'completed';
  if(!rows)return 'unknown';
  const d=(rows||[]).find(x=>x.round_id===r.id&&x.user_id===m.user_id);
  if(d?.completed)return d.automatic?'automatic':'completed';
@@ -10,15 +11,24 @@ function leaguePlayerProgress(r,m,rows) {
  if(m.state!=='joined')return 'inactive';
  return r.status==='scheduled'?'scheduled':'pending';
 }
+function leaguePlayerBoard(r,mem,rows) {
+ const ranked=[...mem].sort((a,b)=>(a.placement||999)-(b.placement||999)||b.score-a.score);
+ const completed=ranked.filter(m=>['completed','automatic'].includes(leaguePlayerProgress(r,m,rows))).length;
+ return '<div class="league-live-board"><div class="league-live-heading">● '+(r.status==='open'?'LIVE':'ROUND LOG')+' · ROUND '+r.round_no+' · '+(rows?completed+'/'+mem.length:'—')+'</div><div class="league-live-grid">'+
+ ranked.map((m,i)=>{
+  const status=leaguePlayerProgress(r,m,rows);
+  return '<div class="league-live-player '+status+'"><span class="league-live-rank">#'+(m.placement||i+1)+'</span><div class="league-live-avatar">'+esc(m.avatar||'😎')+'</div><strong>'+esc(m.display_name)+'</strong><span class="league-live-score">'+Number(m.score||0)+' pts</span>'+leagueProgressBadge(status)+'</div>';
+ }).join('')+'</div></div>';
+}
 async function leagueStatusProgress(id,rounds,mem) {
  const r=rounds.find(x=>x.status==='open')||[...rounds].reverse().find(x=>x.status==='scored');
  if(!r)return;
  try {
+  window.__leagueBoardUid=await LAPI().uid();
   const rows=await leagueOptionalProgress(id);
   if(LEAGUE_PICK!==id)return;
   const target=q('leagueStatusProgress');if(!target)return;
-  target.innerHTML='<h3>Round '+r.round_no+' · Player progress</h3>'+
-   mem.map(m=>'<div class="league-player-row"><span>'+esc(m.avatar||'😎')+' '+esc(m.display_name)+'</span>'+leagueProgressBadge(leaguePlayerProgress(r,m,rows))+'</div>').join('')+
+  target.innerHTML=leaguePlayerBoard(r,mem,rows)+
    (!rows?'<p class="muted">Player progress could not be loaded. Refresh to try again.</p>':'')+
    '<h3>Recent round log</h3>'+[...rounds].filter(x=>x.status==='scored'||x.status==='open').sort((a,b)=>b.round_no-a.round_no).slice(0,5).map(x=>{
     if(!rows)return '<p><b>Round '+x.round_no+'</b> · Progress unavailable</p>';
@@ -44,14 +54,14 @@ async function leagueRoundPage(id,rid) {
  try {
   const [rounds,mem,rows,uid,ls,rules,makers]=await Promise.all([LAPI().rounds(id),LAPI().members(id),leagueOptionalProgress(id),LAPI().uid(),LAPI().list('current'),LAPI().rules(id),LAPI().makers(id)]);
   const r=rounds.find(x=>x.id===rid),l=ls.find(x=>x.id===id);
+  window.__leagueBoardUid=uid;
   if(!r||!l)throw new Error('Round not found');
   const rule=rules.find(x=>x.round_id===rid),maker=makers.find(x=>x.round_no===r.round_no);
   const mine=mem.find(m=>m.user_id===uid),canChoose=r.status==='open'&&Date.now()<Date.parse(r.deadline)&&rule?.can_vote;
   const votes=['open','public'].includes(rule?.round_type)?await LAPI().openVotes(rid):[];
   screen(hdr('Round '+r.round_no,"leagueRounds('"+id+"')")+
    '<div class="card"><h3>'+esc(leagueRuleTitle(rule))+'</h3><p>'+esc(leagueRuleDescription(rule))+'</p>'+(rule?.rule_data?.revealed?'<p>Outcome: '+esc(rule.rule_data.effect||'')+'</p>':'')+(rule?.blocked?'<p class="league-progress pending">Your vote is blocked this round.</p>':'')+'</div>'+
-   '<div class="card"><h3>Player status</h3><p class="muted">Opens '+leagueLocalTime(r.opens_at)+' · closes '+leagueLocalTime(r.deadline)+'</p>'+
-   mem.map(m=>'<div class="league-player-row"><span>'+esc(m.avatar||'😎')+' '+esc(m.display_name)+(m.user_id===uid?' (you)':'')+'</span>'+leagueProgressBadge(leaguePlayerProgress(r,m,rows))+'</div>').join('')+'</div>'+
+   leaguePlayerBoard(r,mem,rows)+'<p class="muted">Closes '+leagueLocalTime(r.deadline)+'</p>'+
    (canChoose?'<div class="card"><h3>Your decision</h3>'+mem.filter(m=>m.state==='joined'&&m.user_id!==uid).map(m=>'<button class="btn ghost" onclick="leagueDecidePage(\''+id+'\',\''+rid+'\',\''+m.user_id+'\')">'+(l.mode==='points'?'Vote for':'Eliminate')+' '+esc(m.display_name)+'</button>').join('')+'</div>':'')+
    (votes.length?'<div class="card"><h3>Open votes</h3>'+votes.map(v=>'<p>'+esc(mem.find(m=>m.user_id===v.voter_id)?.display_name||'Player')+' → '+esc(mem.find(m=>m.user_id===v.target_id)?.display_name||'Player')+'</p>').join('')+'</div>':'')+
    (canChoose&&maker?leagueMakerForm(rid,mem,maker.target_count):'')+
@@ -72,7 +82,13 @@ async function leagueMakerSubmit(rid,count) {
  catch(e){alert(e.message)}
 }
 async function leagueDecidePage(id,round,target) {
- try {await LAPI().call('decide',{p_round:round,p_target:target});await leagueOpen(id)}
+ try {
+  await LAPI().call('decide',{p_round:round,p_target:target});
+  const uid=await LAPI().uid(),rounds=await LAPI().rounds(id),saved=rounds.find(r=>r.id===round);
+  if(saved?.decision_target!==target)throw new Error('Your vote could not be confirmed. Please reopen the round and try again.');
+  window.__leagueBoardUid=uid;
+  await leagueOpen(id);
+ }
  catch(e){alert(e.message)}
 }
 const LEAGUE_RULES={
