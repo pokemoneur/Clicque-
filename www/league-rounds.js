@@ -6,6 +6,7 @@ function leaguePlayerProgress(r,m,rows) {
  if(!rows)return 'unknown';
  const d=(rows||[]).find(x=>x.round_id===r.id&&x.user_id===m.user_id);
  if(d?.completed)return d.automatic?'automatic':'completed';
+ if(r.status==='scored'&&m.state==='joined'&&!d)return 'unknown';
  if(m.state!=='joined')return 'inactive';
  return r.status==='scheduled'?'scheduled':'pending';
 }
@@ -16,10 +17,11 @@ async function leagueStatusProgress(id,rounds,mem) {
   const rows=await leagueOptionalProgress(id);
   if(LEAGUE_PICK!==id)return;
   const target=q('leagueStatusProgress');if(!target)return;
-  if(!rows){target.textContent='Player progress is temporarily unavailable.';return}
   target.innerHTML='<h3>Round '+r.round_no+' · Player progress</h3>'+
-   mem.map(m=>'<div class="league-player-row"><span>'+esc(m.avatar||'😎')+' '+esc(m.display_name)+'</span>'+leagueProgressBadge((rows?leaguePlayerProgress(r,m,rows):'inactive'))+'</div>').join('')+
+   mem.map(m=>'<div class="league-player-row"><span>'+esc(m.avatar||'😎')+' '+esc(m.display_name)+'</span>'+leagueProgressBadge(leaguePlayerProgress(r,m,rows))+'</div>').join('')+
+   (!rows?'<p class="muted">Player progress could not be loaded. Refresh to try again.</p>':'')+
    '<h3>Recent round log</h3>'+[...rounds].filter(x=>x.status==='scored'||x.status==='open').sort((a,b)=>b.round_no-a.round_no).slice(0,5).map(x=>{
+    if(!rows)return '<p><b>Round '+x.round_no+'</b> · Progress unavailable</p>';
     const finished=mem.filter(m=>['completed','automatic'].includes(leaguePlayerProgress(x,m,rows))).map(m=>esc(m.display_name));
     return '<p><b>Round '+x.round_no+'</b> · '+(finished.join(', ')||'No decisions recorded yet')+'</p>';
    }).join('');
@@ -28,9 +30,11 @@ async function leagueStatusProgress(id,rounds,mem) {
 async function leagueRounds(id) {
  try {
   const [rounds,mem,rows,rules]=await Promise.all([LAPI().rounds(id),LAPI().members(id),leagueOptionalProgress(id),LAPI().rules(id)]);
+  const visible=rounds.filter(r=>r.status==='open'||r.status==='scored');
   screen(hdr('League rounds',"leagueOpen('"+id+"')")+
-   '<div class="card"><p class="muted">Select a round to see everyone’s progress.</p></div>'+
-   [...rounds].sort((a,b)=>a.round_no-b.round_no).map(r=>{
+   '<div class="card"><p class="muted">Only open and completed rounds are shown.</p></div>'+
+   (!visible.length?'<p class="muted">No rounds have opened yet.</p>':'')+
+   [...visible].sort((a,b)=>b.round_no-a.round_no).map(r=>{
     const done=rows?mem.filter(m=>['completed','automatic'].includes(leaguePlayerProgress(r,m,rows))).length:null;
     return '<div class="card"><h3>Round '+r.round_no+' · '+esc(leagueRuleTitle(rules.find(x=>x.round_id===r.id)))+' · '+esc(r.status==='scored'?'Complete':r.status==='open'?'Open':'Scheduled')+'</h3><p class="muted">'+leagueLocalTime(r.opens_at)+' – '+leagueLocalTime(r.deadline)+'</p><p>'+(done===null?'Player progress unavailable':done+'/'+mem.length+' player decisions recorded')+'</p><button class="btn ghost" onclick="leagueRoundPage(\''+id+'\',\''+r.id+'\')">View round</button></div>';
    }).join('')+'<button class="btn ghost" onclick="leagueOpen(\''+id+'\')">Back to status</button>');
