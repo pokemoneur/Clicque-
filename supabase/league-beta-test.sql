@@ -14,10 +14,10 @@ create table if not exists public.clique_league_ai_decisions (
  target_id uuid not null, decision text not null check(decision in ('support','eliminate')),
  submitted_at timestamptz not null default now(), primary key(round_id,ai_id)
 );
-do $$ declare c record; begin
- for c in select conname from pg_constraint c join pg_attribute a on a.attrelid=c.conrelid and a.attnum=any(c.conkey)
- where c.contype='f' and c.conrelid='public.clique_league_decisions'::regclass and c.confrelid='auth.users'::regclass and a.attname='target_user_id' loop
-   execute format('alter table public.clique_league_decisions drop constraint %I',c.conname);
+do $$ declare fk record; begin
+ for fk in select con.conname from pg_constraint con join pg_attribute a on a.attrelid=con.conrelid and a.attnum=any(con.conkey)
+ where con.contype='f' and con.conrelid='public.clique_league_decisions'::regclass and con.confrelid='auth.users'::regclass and a.attname='target_user_id' loop
+   execute format('alter table public.clique_league_decisions drop constraint %I',fk.conname);
  end loop;
 end $$;
 alter table public.clique_league_chat alter column user_id drop not null;
@@ -134,7 +134,7 @@ begin
  if not found or l.status<>'recruiting' then raise exception 'Only the host can add AI players while recruitment is open'; end if;
  if p_count is null or p_count<1 or p_count>9 then raise exception 'Choose between 1 and 9 AI players'; end if;
  select (select count(*) from public.clique_league_members where league_id=p_league and state='joined')+(select count(*) from public.clique_league_ai_members where league_id=p_league and state='joined') into active_count;
- if active_count+p_count>l.max_players then raise exception 'There are only '||(l.max_players-active_count)||' open slots'; end if;
+ if active_count+p_count>l.max_players then raise exception 'There are only % open slots', l.max_players-active_count; end if;
  for i in 1..p_count loop
    select candidate into v_name from unnest(array['Ava','Milo','Nia','Kai','Zoe','Remy','Jade','Theo','Lumi']) with ordinality as names(candidate,rank)
    where not exists(select 1 from public.clique_league_members m where m.league_id=p_league and m.display_name=candidate)
@@ -238,7 +238,8 @@ begin
  end loop;
  return n;
 end $$;
-create or replace function public.clique_league_player_list(p_league uuid)
+drop function if exists public.clique_league_player_list(uuid);
+create function public.clique_league_player_list(p_league uuid)
 returns table(user_id uuid,display_name text,avatar text,state text,score integer,placement integer,joined_at timestamptz,host_id uuid,is_ai boolean)
 language sql stable security definer set search_path=pg_catalog,public,pg_temp as $$
  select m.user_id,m.display_name,m.avatar,m.state,m.score,m.placement,m.joined_at,l.host_id,false
