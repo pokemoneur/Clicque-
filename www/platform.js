@@ -94,6 +94,7 @@ window.__clicqueLeagues={
  wallet:async()=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');const r=await sb.rpc('clique_league_wallet');if(r.error)throw new Error(r.error.message);return r.data},
  list:async(scope='public')=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');const r=await sb.rpc(scope==='public'?'clique_league_public_list':'clique_league_my_list');if(r.error)throw new Error(r.error.message);return r.data||[]},
  members:async(id)=>{const sb=await getSB();const r=await sb.rpc('clique_league_player_list',{p_league:id});if(r.error)throw new Error(r.error.message);return r.data||[]},
+ progress:async(id)=>{const sb=await getSB();const r=await sb.rpc('clique_league_round_progress',{p_league:id});if(r.error)throw new Error(r.error.message);return r.data||[]},
  rounds:async(id)=>{const sb=await getSB();const r=await sb.rpc('clique_league_round_list',{p_league:id});if(r.error)throw new Error(r.error.message);return r.data||[]},
  log:async(id)=>{const sb=await getSB();const r=await sb.rpc('clique_league_log_list',{p_league:id});if(r.error)throw new Error(r.error.message);return (r.data||[]).reverse()},
  chat:async(id)=>{const sb=await getSB();const r=await sb.rpc('clique_league_chat_list',{p_league:id});if(r.error)throw new Error(r.error.message);return (r.data||[]).reverse()},

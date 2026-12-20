@@ -1,0 +1,5 @@
+.league-player-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.league-progress{font-size:12px;font-weight:700;border-radius:20px;padding:5px 9px;white-space:nowrap}
+.league-progress.completed,.league-progress.automatic{background:#d7f5df;color:#14652c}
+.league-progress.pending{background:#ffe0e0;color:#a31524}
+.league-progress.scheduled,.league-progress.inactive{background:var(--line);color:var(--ink)}
