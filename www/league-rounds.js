@@ -14,7 +14,7 @@ function leaguePlayerProgress(r,m,rows) {
 function leaguePlayerBoard(r,mem,rows) {
  const ranked=[...mem].sort((a,b)=>(a.placement||999)-(b.placement||999)||b.score-a.score);
  const completed=ranked.filter(m=>['completed','automatic'].includes(leaguePlayerProgress(r,m,rows))).length;
- return '<div class="league-live-board"><div class="league-live-heading">● '+(r.status==='open'?'LIVE':'ROUND LOG')+' · ROUND '+r.round_no+' · '+(rows?completed+'/'+mem.length:'—')+'</div><div class="league-live-grid">'+
+ return '<div class="league-live-board"><div class="league-live-heading">● '+(r.status==='open'?'LIVE':r.status==='scored'?'ROUND LOG':'STANDINGS')+(r.round_no?' · ROUND '+r.round_no:'')+' · '+(rows?completed+'/'+mem.length:mem.length+' PLAYERS')+'</div><div class="league-live-grid">'+
  ranked.map((m,i)=>{
   const status=leaguePlayerProgress(r,m,rows);
   return '<div class="league-live-player '+status+'"><span class="league-live-rank">#'+(m.placement||i+1)+'</span><div class="league-live-avatar">'+esc(m.avatar||'😎')+'</div><strong>'+esc(m.display_name)+'</strong><span class="league-live-score">'+Number(m.score||0)+' pts</span>'+leagueProgressBadge(status)+'</div>';
@@ -22,12 +22,27 @@ function leaguePlayerBoard(r,mem,rows) {
 }
 async function leagueStatusProgress(id,rounds,mem) {
  const r=rounds.find(x=>x.status==='open')||[...rounds].reverse().find(x=>x.status==='scored');
- if(!r)return;
+ if(!r){
+  const target=q('leagueStatusProgress');
+  if(target)target.innerHTML=leaguePlayerBoard({round_no:0,status:'scheduled'},mem,null);
+  return;
+ }
+ const board=q('leagueStatusProgress');
+ if(board)board.innerHTML=leaguePlayerBoard(r,mem,null);
  try {
   window.__leagueBoardUid=await LAPI().uid();
   const rows=await leagueOptionalProgress(id);
   if(LEAGUE_PICK!==id)return;
   const target=q('leagueStatusProgress');if(!target)return;
+  clearInterval(window.__leagueBoardTimer);
+  window.__leagueBoardTimer=setInterval(async()=>{
+   if(!target.isConnected||LEAGUE_PICK!==id){clearInterval(window.__leagueBoardTimer);return}
+   const latest=await leagueOptionalProgress(id);
+   if(latest&&target.isConnected){
+    const board=target.querySelector('.league-live-board');
+    if(board)board.outerHTML=leaguePlayerBoard(r,mem,latest);
+   }
+  },15000);
   target.innerHTML=leaguePlayerBoard(r,mem,rows)+
    (!rows?'<p class="muted">Player progress could not be loaded. Refresh to try again.</p>':'')+
    '<h3>Recent round log</h3>'+[...rounds].filter(x=>x.status==='scored'||x.status==='open').sort((a,b)=>b.round_no-a.round_no).slice(0,5).map(x=>{
