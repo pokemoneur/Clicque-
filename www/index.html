@@ -463,7 +463,7 @@ async function leagueOpen(id){
     if(q('leagueStartNow'))q('leagueStartNow').onclick=()=>leagueStart(id);
     if(q('leagueInviteNow'))q('leagueInviteNow').onclick=()=>leagueInvite(id,l.invite_code||'');
     if(q('leagueInviteAiNow'))q('leagueInviteAiNow').onclick=()=>leagueInviteAI(id,openSeats);
-    const sharing=document.createElement('div');sharing.className='card';sharing.innerHTML='<h3>Share league</h3><button class="btn ghost" id="leagueCopyJoin">🔗 Copy join link</button><a class="btn ghost" id="leagueSmsJoin">📩 Share by text</a>';
+    const sharing=document.createElement('div');sharing.className='card';sharing.innerHTML='<h3>Share league room</h3><button class="btn" id="leagueCopyJoin">🔗 Copy league invite</button><a class="btn ghost" id="leagueSmsJoin">📩 Share by text</a>';
     q('leagueRoundControls').appendChild(sharing);
     const shareCode=l.visibility==='private'?(l.invite_code||''):'';
     q('leagueCopyJoin').onclick=()=>leagueCopyLink(id,shareCode);
