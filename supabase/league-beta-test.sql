@@ -151,7 +151,7 @@ begin
 end $$;
 create or replace function public.clique_league_advance()
 returns integer language plpgsql security definer set search_path=pg_catalog,public,pg_temp as $$
-declare r record; m record; n integer:=0; podium uuid[]; target uuid; i integer; pts integer[]:=array[5,3,1]; active_count integer;
+declare r record; refund_member record; n integer:=0; podium uuid[]; target uuid; i integer; pts integer[]:=array[5,3,1]; active_count integer;
 begin
  for r in select a.* from clique_league_rounds a join clique_leagues l on l.id=a.league_id where a.status='scheduled' and a.opens_at<=now() and l.status='active' order by a.opens_at limit 100 for update of a skip locked loop
    update clique_league_rounds set status='open',current_open=true where id=r.id;
@@ -184,7 +184,7 @@ begin
      update clique_leagues set status='canceled' where id=r.id;
      insert into clique_league_log(league_id,body) values(r.id,'League canceled because fewer than two players joined before recruitment closed.');
      insert into clique_league_notifications(user_id,league_id,kind,body,dedupe_key) select user_id,r.id,'canceled','This league was canceled because it did not reach two players.','canceled:'||r.id||':'||user_id from clique_league_members where league_id=r.id on conflict(dedupe_key) do nothing;
-     for m in
+     for refund_member in
        select member.user_id from clique_league_members member
        where member.league_id=r.id and exists(
          select 1 from clique_credit_ledger paid where paid.user_id=member.user_id and paid.delta=-1
@@ -192,8 +192,8 @@ begin
            and paid.reference=case when member.user_id=r.host_id then r.id::text else r.id::text||':'||member.user_id::text end
        )
      loop
-       insert into clique_credit_ledger(user_id,delta,reason,reference) values(m.user_id,1,'league_cancel_refund','league_cancel_refund:'||r.id::text||':'||m.user_id::text);
-       insert into clique_credit_wallets(user_id,balance,updated_at) values(m.user_id,1,now())
+       insert into clique_credit_ledger(user_id,delta,reason,reference) values(refund_member.user_id,1,'league_cancel_refund','league_cancel_refund:'||r.id::text||':'||refund_member.user_id::text);
+       insert into clique_credit_wallets(user_id,balance,updated_at) values(refund_member.user_id,1,now())
          on conflict(user_id) do update set balance=clique_credit_wallets.balance+1,updated_at=now();
      end loop;
    end if;
