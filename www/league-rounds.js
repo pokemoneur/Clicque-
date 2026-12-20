@@ -72,11 +72,12 @@ async function leagueRoundPage(id,rid) {
   window.__leagueBoardUid=uid;
   if(!r||!l)throw new Error('Round not found');
   const rule=rules.find(x=>x.round_id===rid),maker=makers.find(x=>x.round_no===r.round_no);
-  const mine=mem.find(m=>m.user_id===uid),canChoose=r.status==='open'&&Date.now()<Date.parse(r.deadline)&&rule?.can_vote;
+  const mine=mem.find(m=>m.user_id===uid),voted=!!r.decision_target,canChoose=r.status==='open'&&Date.now()<Date.parse(r.deadline)&&rule?.can_vote&&!voted;
   const votes=['open','public'].includes(rule?.round_type)?await LAPI().openVotes(rid):[];
   screen(hdr('Round '+r.round_no,"leagueRounds('"+id+"')")+
    '<div class="card"><h3>'+esc(leagueRuleTitle(rule))+'</h3><p>'+esc(leagueRuleDescription(rule))+'</p>'+(rule?.rule_data?.revealed?'<p>Outcome: '+esc(rule.rule_data.effect||'')+'</p>':'')+(rule?.blocked?'<p class="league-progress pending">Your vote is blocked this round.</p>':'')+'</div>'+
    leaguePlayerBoard(r,mem,rows)+'<p class="muted">Closes '+leagueLocalTime(r.deadline)+'</p>'+
+   (voted?'<div class="card"><button class="btn ghost" disabled>✓ Vote recorded</button><p>Your vote is final.</p><p class="muted">Next round begins at '+leagueLocalTime(r.deadline)+'.</p></div>':'')+
    (canChoose?'<div class="card"><h3>Your decision</h3>'+mem.filter(m=>m.state==='joined'&&m.user_id!==uid).map(m=>'<button class="btn ghost" onclick="leagueDecidePage(\''+id+'\',\''+rid+'\',\''+m.user_id+'\')">'+(l.mode==='points'?'Vote for':'Eliminate')+' '+esc(m.display_name)+'</button>').join('')+'</div>':'')+
    (votes.length?'<div class="card"><h3>Open votes</h3>'+votes.map(v=>'<p>'+esc(mem.find(m=>m.user_id===v.voter_id)?.display_name||'Player')+' → '+esc(mem.find(m=>m.user_id===v.target_id)?.display_name||'Player')+'</p>').join('')+'</div>':'')+
    (canChoose&&maker?leagueMakerForm(rid,mem,maker.target_count):'')+
