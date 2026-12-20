@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Active league members can start a due round from a prominent button and jump directly to the decisions; the one-hour scheduled deadline remains in effect.
+- Forfeiting removes that league from the forfeiting player's Current Leagues list while leaving it available to everyone else.
 - Forfeiting keeps a league in Current Leagues as history and labels the player's entry as forfeited.
 - Beta and paid leagues use the same league records, daily scheduler, and scoring path. Beta access and AI invitations remain restricted to the approved beta account.
 - Online room hosts can optionally enable peer-to-peer mic chat. Players opt in individually, can mute/leave, and only room members can access private voice signaling after applying the Supabase migration.

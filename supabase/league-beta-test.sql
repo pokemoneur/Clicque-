@@ -110,6 +110,30 @@ begin
  insert into clique_league_log(league_id,body) values(p_league,'One round opens every day at the same hour; decisions close one hour after it opens.');
  insert into clique_league_notifications(user_id,league_id,kind,body,dedupe_key) select user_id,p_league,'started','The league has officially started. Round 1 is open now.','started:'||p_league||':'||user_id from clique_league_members where league_id=p_league and state='joined' on conflict(dedupe_key) do nothing;
 end $$;
+create or replace function public.clique_league_open_round(p_round uuid)
+returns void language plpgsql security definer set search_path=pg_catalog,public,pg_temp as $$
+declare r record;
+begin
+ perform public.clique_require_verified_account();
+ select a.id,a.league_id,a.round_no,a.opens_at,a.deadline,a.status,l.status as league_status
+ into r from public.clique_league_rounds a join public.clique_leagues l on l.id=a.league_id
+ where a.id=p_round for update of a;
+ if not found then raise exception 'Round not found'; end if;
+ if not exists(select 1 from public.clique_league_members m where m.league_id=r.league_id and m.user_id=auth.uid() and m.state='joined') then raise exception 'Active league member required'; end if;
+ if r.status='open' then return; end if;
+ if r.status<>'scheduled' or r.league_status<>'active' then raise exception 'This round cannot be started'; end if;
+ if r.opens_at>now() then raise exception 'This round opens at %',r.opens_at; end if;
+ if r.deadline<=now() then raise exception 'This round window has passed'; end if;
+ update public.clique_league_rounds set status='open',current_open=true where id=r.id;
+ insert into public.clique_league_notifications(user_id,league_id,kind,body,due_at,dedupe_key)
+ select m.user_id,r.league_id,case when v.delay=interval '0 minutes' then 'round_open' else 'round_reminder' end,
+   'Round '||r.round_no||' is open. One round runs each day at this league''s scheduled hour; the decision closes in '||v.label||'.',r.opens_at+v.delay,
+   'round:'||r.league_id||':'||r.round_no||':'||m.user_id||':'||v.label
+ from public.clique_league_members m cross join (values(interval '0 minutes','1 hour'),(interval '30 minutes','30 minutes'),(interval '45 minutes','15 minutes'),(interval '55 minutes','5 minutes'),(interval '59 minutes','1 minute')) v(delay,label)
+ where m.league_id=r.league_id and m.state='joined' on conflict(dedupe_key) do nothing;
+ insert into public.clique_league_log(league_id,body) values(r.league_id,'Round '||r.round_no||' was opened by a league player.');
+end $$;
+
 create or replace function public.clique_league_decide(p_round uuid,p_target uuid)
 returns void language plpgsql security definer set search_path=pg_catalog,public,pg_temp as $$
  declare u uuid:=auth.uid(); r clique_league_rounds%rowtype; x clique_leagues%rowtype;
@@ -272,12 +296,13 @@ $$;
 revoke all on function public.clique_league_create(text,text,integer,text,integer,text,text,boolean) from public,anon,authenticated;
 revoke all on function public.clique_league_join(uuid,text,text,text,boolean) from public,anon,authenticated;
 revoke all on function public.clique_league_start(uuid) from public,anon,authenticated;
+revoke all on function public.clique_league_open_round(uuid) from public,anon,authenticated;
 revoke all on function public.clique_league_decide(uuid,uuid) from public,anon,authenticated;
 revoke all on function public.clique_league_invite_ai(uuid,integer) from public,anon,authenticated;
 revoke all on function public.clique_league_player_list(uuid) from public,anon,authenticated;
 revoke all on function public.clique_league_chat_list(uuid) from public,anon,authenticated;
 revoke all on function public.clique_league_wallet() from public,anon,authenticated;
-grant execute on function public.clique_league_create(text,text,integer,text,integer,text,text,boolean),public.clique_league_join(uuid,text,text,text,boolean),public.clique_league_start(uuid),public.clique_league_decide(uuid,uuid),public.clique_league_invite_ai(uuid,integer),public.clique_league_player_list(uuid),public.clique_league_chat_list(uuid),public.clique_league_wallet() to authenticated;
+grant execute on function public.clique_league_create(text,text,integer,text,integer,text,text,boolean),public.clique_league_join(uuid,text,text,text,boolean),public.clique_league_start(uuid),public.clique_league_open_round(uuid),public.clique_league_decide(uuid,uuid),public.clique_league_invite_ai(uuid,integer),public.clique_league_player_list(uuid),public.clique_league_chat_list(uuid),public.clique_league_wallet() to authenticated;
 grant execute on function public.clique_league_advance() to service_role;
 drop policy if exists clique_ai_members_view on public.clique_league_ai_members;
 create policy clique_ai_members_view on public.clique_league_ai_members for select to authenticated using(public.clique_is_league_member(league_id));
