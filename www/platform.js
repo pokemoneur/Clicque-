@@ -9,12 +9,14 @@ let sbP=null;
 let rememberAuth=localStorage.getItem('clique_remember_me')!=='no';
 const authStorage={getItem:async k=>sessionStorage.getItem(k)||localStorage.getItem(k),setItem:async(k,v)=>{if(rememberAuth){localStorage.setItem(k,v);sessionStorage.removeItem(k)}else{sessionStorage.setItem(k,v);localStorage.removeItem(k)}},removeItem:async k=>{localStorage.removeItem(k);sessionStorage.removeItem(k)}};
 function getSB(){if(sbP)return sbP;
-sbP=(async()=>{try{
+const pending=(async()=>{try{
+if(!window.supabase&&typeof window.__cliqueLoadSupabase==='function')await window.__cliqueLoadSupabase(2500);
 if(!window.supabase||!C.SUPABASE_URL||/YOUR/.test(C.SUPABASE_URL))return null;
 const sb=window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY,{auth:{storage:authStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let s=(await sb.auth.getSession()).data.session;
 if(!s){const r=await sb.auth.signInAnonymously();if(r.error)return null;s=r.data.session}
-sb.__uid=s.user.id;return sb}catch(e){return null}})();return sbP}
+sb.__uid=s.user.id;return sb}catch(e){return null}})();
+sbP=pending;pending.then(value=>{if(!value&&sbP===pending)sbP=null},()=>{if(sbP===pending)sbP=null});return pending}
 const merge=(a,b)=>{const o={...a};for(const k in b){const x=b[k];o[k]=(x&&typeof x==='object'&&!Array.isArray(x)&&a&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))?merge(a[k],x):x}return o};
 const snapDoc=(id,data)=>Object.freeze({id,exists:data!==undefined&&data!==null,data:()=>(data===null?undefined:data),metadata:{fromCache:false,hasPendingWrites:false}});
 const err=(code,message)=>({code,message});
