@@ -1,28 +1,13 @@
 -- Clique League access controls, account-scoped reset, and selectable 12-hour rounds.
 -- Run after leagues.sql, league-beta-test.sql, league-round-types.sql,
 -- league-mode-duration.sql, and league-vote-timing.sql.
+-- The account-scoped cleanup requested for the initial test reset has already been run.
+-- This reusable setup file does not delete league rows when applied again.
 begin;
 
 alter table public.clique_leagues add column if not exists round_start_period text not null default 'midnight'
   check (round_start_period in ('midnight','noon'));
 alter table public.clique_leagues add column if not exists round_timezone text not null default 'UTC';
-
--- Reset only active/recruiting leagues connected to the developer account.
--- Hosted leagues are removed; entries in other people's leagues are removed only for this account.
-do $$
-declare developer_id uuid;
-begin
- select id into developer_id from auth.users where lower(email)='charlesniagnebiz@gmail.com' limit 1;
- if developer_id is null then raise exception 'Developer account was not found; no league data was changed'; end if;
- delete from public.clique_leagues where host_id=developer_id and status in ('recruiting','active');
- delete from public.clique_league_decisions d using public.clique_league_rounds r,public.clique_league_members m
-  where d.round_id=r.id and m.league_id=r.league_id and d.user_id=developer_id
-    and m.user_id=developer_id and r.status in ('scheduled','open');
- delete from public.clique_league_members m using public.clique_leagues l
-  where m.league_id=l.id and m.user_id=developer_id and l.status in ('recruiting','active');
- delete from public.clique_league_notifications n where n.user_id=developer_id
-   and (n.league_id is null or not exists(select 1 from public.clique_league_members m where m.league_id=n.league_id and m.user_id=developer_id));
-end $$;
 
 create table if not exists public.clique_league_access (
   email text primary key check (email = lower(trim(email))),
