@@ -8,6 +8,7 @@ Status reviewed against the repository on 9 November 2026. “In repository” m
 - [x] Supplied glossy Q icon installed as the 1024px master and PWA launcher icon set.
 - [x] Replaced placeholder Capacitor app ID with `com.clicque.game`; replace with an owned-domain ID if desired before creating native projects.
 - [ ] Choose a support email and a domain you control before store submission.
+- [ ] Configure the requested league notification sender `archangelproductions0@gmail.com` with an email provider that verifies the sender and supports scheduled delivery; test delivery, unsubscribe/preferences, and bounce handling before enabling reminders.
 - [x] Web game, responsive layout, web manifest, service worker, and app icons.
 - [x] Capacitor configuration and iOS/Android dependencies for a later native wrapper.
 - [x] GitHub Actions workflow that publishes the www/ folder to GitHub Pages.
@@ -62,6 +63,14 @@ Status reviewed against the repository on 9 November 2026. “In repository” m
 4. Add one optional, fair revenue experiment only after players return. Keep the core game playable for free and account for payment fees, taxes, refunds, AI costs, and support.
 5. Package the proven experience with Capacitor, test on physical devices, prepare store materials and billing, then submit from your own Apple and Google developer accounts.
 
+## Lowest-cost app launch path
+
+- [ ] Launch the PWA first from GitHub Pages or another free static host. Publish the URL and let users install it from their browser; this avoids store enrollment fees while you validate the game.
+- [ ] Add a clear “Install Clique” guide for iPhone and Android and verify the current install flow on physical devices.
+- [ ] Keep hosting, Supabase, email, AI, and payment costs within free tiers during a small invite-only beta; set provider spend limits and alerts before opening registration.
+- [ ] If store distribution is needed, wrap the existing web app with the already-configured Capacitor project and submit using your own developer accounts. Apple enrollment is currently US$99 per year; Google Play Console registration is currently a one-time US$25 fee. Store review, device access, signing, taxes, and any paid services can still add cost.
+- [ ] Avoid paid store publishing until the private beta has stable sign-in, room recovery, moderation, deletion, privacy information, and a tested release build.
+
 ## Completion evidence to collect
 
 - Live PWA URL and successful install screenshots from iOS and Android.
@@ -69,3 +78,4 @@ Status reviewed against the repository on 9 November 2026. “In repository” m
 - Results from two-device multiplayer sessions, including disconnect/rejoin and private-room access checks.
 - Store build identifiers, signing/upload status, privacy disclosures, support URL, and review outcome for each store.
 - A simple dashboard for player return rates, completed games, room failures, reports, AI spend, and revenue after variable costs.
+
