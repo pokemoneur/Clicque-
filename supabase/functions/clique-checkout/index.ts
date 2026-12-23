@@ -4,12 +4,15 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 const url = Deno.env.get("SUPABASE_URL")!;
 const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
 const key = Deno.env.get("STRIPE_SECRET_KEY") || "";
+// Keep league purchases closed until Clique explicitly reopens them.
+const PAYMENTS_ENABLED = false;
 const stripe = "https://api.stripe.com/v1";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (!PAYMENTS_ENABLED) return json({ error: "Clique league payments are temporarily paused." }, 503);
   if (!key) return json({ error: "Payments are not configured yet." }, 503);
   const auth = req.headers.get("Authorization") || "";
   if (!auth.startsWith("Bearer ")) return json({ error: "Sign in required." }, 401);
@@ -108,3 +111,4 @@ serve(async (req) => {
   }
   return json({ url: data.url });
 });
+
