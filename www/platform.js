@@ -92,6 +92,9 @@ const r=await sb.rpc(fn,args);if(r.error)throw err('unavailable',r.error.message
 window.__clicqueLeagues={
  uid:async()=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');return sb.__uid},
  wallet:async()=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');const r=await sb.rpc('clique_league_wallet');if(r.error)throw new Error(r.error.message);return r.data},
+ accessList:async()=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');const r=await sb.rpc('clique_league_access_list');if(r.error)throw new Error(r.error.message);return r.data||[]},
+ setAccess:async(email,enabled)=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');const r=await sb.rpc('clique_league_access_set',{p_email:email,p_enabled:enabled});if(r.error)throw new Error(r.error.message)},
+ setSchedule:async(id,period,timezone)=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');const r=await sb.rpc('clique_league_schedule_set',{p_league:id,p_period:period,p_timezone:timezone});if(r.error)throw new Error(r.error.message)},
  list:async(scope='public')=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');const r=await sb.rpc(scope==='public'?'clique_league_public_list':'clique_league_my_list');if(r.error)throw new Error(r.error.message);return r.data||[]},
  members:async(id)=>{const sb=await getSB();const r=await sb.rpc('clique_league_player_list',{p_league:id});if(r.error)throw new Error(r.error.message);return r.data||[]},
  openVotes:async(id)=>{const sb=await getSB();const r=await sb.rpc('clique_league_open_votes',{p_round:id});if(r.error)throw new Error(r.error.message);return r.data||[]},
@@ -114,3 +117,4 @@ if(sb)for(const fn of ['chat-ai','admin-config']){let ok=false;try{const x=await
 out.push({ok,name:'Function '+fn+' is deployed '+(fn==='chat-ai'?'(AI chat)':'(developer settings)'),hint:'Run: supabase functions deploy '+fn})}
 return out};
 })();
+
