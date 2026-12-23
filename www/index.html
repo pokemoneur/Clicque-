@@ -113,11 +113,22 @@ a{color:var(--ac2)}
 <link rel="apple-touch-icon" href="icon-192.png">
 <script>if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(function(){})</script>
 <script src="config.js"></script>
-<script src="vendor/supabase.js"></script>
-<script>window.supabase||document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>')</script>
+<script>
+// Load the optional account/online SDK without blocking the game shell on a CDN request.
+window.__cliqueLoadSupabase=function(timeout=2500){
+  if(window.supabase)return Promise.resolve(true);
+  return new Promise(resolve=>{
+    let script=document.getElementById('clique-supabase-sdk'),done=false;
+    const finish=ok=>{if(done)return;done=true;resolve(!!window.supabase||ok)};
+    if(!script){script=document.createElement('script');script.id='clique-supabase-sdk';script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';script.async=true;script.onload=()=>finish(true);script.onerror=()=>{script.remove();finish(false)};document.head.appendChild(script)}
+    else {script.addEventListener('load',()=>finish(true),{once:true});script.addEventListener('error',()=>finish(false),{once:true})}
+    setTimeout(()=>finish(false),timeout);
+  });
+};
+</script>
 <script src="platform.js"></script>
-<script src="league-rounds.js?v=21"></script>
-<link rel="stylesheet" href="league-rounds.css?v=21">
+<script src="league-rounds.js?v=22"></script>
+<link rel="stylesheet" href="league-rounds.css?v=22">
 <script>
 /* ---------- utils, config ---------- */
 const EMO=['🦊','🐺','🦉','🐯','🐼','🦄','🐙','🦁','🐸'];
