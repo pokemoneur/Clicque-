@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Replaced the developer AI-only screen with a private owner dashboard: account and activity overview, searchable account list with suspend/restore controls, league monitoring, approved league tester access, report review, account deletion request tracking, payment status, and AI provider settings. Dashboard data/actions require both the signed-in `charlesniagnebiz@gmail.com` account and the server-held developer passcode.
 - Daily rounds open automatically at the scheduled hour. A prominent round button takes each active player to their decisions and shows the remaining time in the one-hour window.
 - Forfeiting removes that league from the forfeiting player's Current Leagues list while leaving it available to everyone else.
 - Beta and paid leagues use the same league records, daily scheduler, and scoring path. Beta access and AI invitations remain restricted to the approved beta account.
@@ -88,3 +89,4 @@
 
 ## 0.1.0
 - First playable prototype.
+
