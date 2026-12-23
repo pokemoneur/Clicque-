@@ -1,6 +1,6 @@
 // Minimal offline cache so the web app installs and opens without a connection (online rooms still need the network).
-const C = 'clicque-v22';
-const FILES = ['./', 'index.html', 'platform.js', 'league-rounds.js?v=22', 'league-rounds.css?v=22', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const C = 'clicque-v23';
+const FILES = ['./', 'index.html', 'platform.js', 'admin-dashboard.js?v=1', 'league-rounds.js?v=22', 'league-rounds.css?v=22', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => Promise.allSettled(FILES.map(u => c.add(u)))).then(() => self.skipWaiting()));
 });
