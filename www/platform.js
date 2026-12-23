@@ -119,4 +119,3 @@ if(sb)for(const fn of ['chat-ai','admin-config']){let ok=false;try{const x=await
 out.push({ok,name:'Function '+fn+' is deployed '+(fn==='chat-ai'?'(AI chat)':'(developer settings)'),hint:'Run: supabase functions deploy '+fn})}
 return out};
 })();
-
