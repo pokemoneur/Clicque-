@@ -11,7 +11,7 @@
 
 The live Supabase policy audit found that `public.docs` allowed `SELECT` with `true` for every authenticated account and allowed inserts under any `rooms%` parent. Room details, chat, votes, and live state therefore were not isolated to room members. The admin settings table and report/deletion tables had restricted policies, and the league tables were member-scoped.
 
-`supabase/room-security.sql` changes this by allowing room-document reads only to the creator or an authenticated room member, preventing clients from inserting their own membership rows, and adding safe room-list/preview RPCs that omit access codes. The room browser client now uses those RPCs. **Apply this migration to the live Supabase project before publishing the matching room client files.** Until then, the room data exposure is still present in production.
+`supabase/room-security.sql` allows room-document reads only to the creator or an authenticated room member, prevents clients from inserting their own membership rows, and adds safe room-list/preview RPCs that omit access codes. It was applied to the live Supabase project before the matching room browser client was published. A follow-up policy query confirmed that the broad read policy is gone and the new member-scoped policy is active.
 
 The live room join, leave, start, and heartbeat RPCs were confirmed to be `SECURITY DEFINER`. Their definitions are maintained in the Supabase project but are missing from this repository; add them to version control so future changes can be reviewed and reproduced.
 
@@ -22,5 +22,5 @@ The live room join, leave, start, and heartbeat RPCs were confirmed to be `SECUR
 3. Check Supabase project usage and database logs weekly for unusual request volume, storage growth, or repeated failures.
 4. Keep league payments disabled until payment provider settings, reconciliation, refunds, and support are ready.
 
-The room-security migration was applied to the live Supabase project before the matching client was published. The current automated workflow scans repository source and checks access-control invariants. It does not send an email alert on a Supabase runtime spike; use the Supabase dashboard’s available usage/log alerts if enabled on the project plan, and keep the weekly review until those alerts are configured.
+The current automated workflow scans repository source and checks access-control invariants. It does not send an email alert on a Supabase runtime spike; use the Supabase dashboard’s available usage/log alerts if enabled on the project plan, and keep the weekly review until those alerts are configured.
 
