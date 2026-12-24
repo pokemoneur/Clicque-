@@ -1,81 +1,68 @@
-# Clique PWA launch checklist
+# Clique launch checklist — Google Play and Apple App Store
 
-Status reviewed against the repository on 9 November 2026. “In repository” means the project contains the relevant scaffold or code; it does not mean it has been verified on a live phone or account.
+Status reviewed 9 November 2026. A checked item means the repository contains the indicated draft or configuration. Physical-device testing, store approval and production settings require separate verification.
 
-## What is already in the repository
+## Release identity and scope
+- [x] Working public name CLIQUE and supplied Q icon in the PWA icon set.
+- [x] Capacitor configuration uses `com.clicque.game` and `www/`.
+- [ ] Owner: confirm the permanent app ID before creating native projects. Confirm rights to the name and all artwork, characters, music and other assets intended for distribution.
+- [ ] Owner: confirm a public support email, support URL and privacy policy URL on a domain you control. Do not publish a private home address without reviewing legal disclosure requirements.
+- [ ] Owner: choose initial countries, age audience and whether leagues, voice and purchases are included in version 1. Review the existing 15+ gate and applicable child privacy requirements before allowing younger users.
 
-- [x] Product identity draft aligned: CLIQUE: Social Elimination, short listing copy, promise, and solo-first release scope.
-- [x] Supplied glossy Q icon installed as the 1024px master and PWA launcher icon set.
-- [x] Replaced placeholder Capacitor app ID with `com.clicque.game`; replace with an owned-domain ID if desired before creating native projects.
-- [ ] Choose a support email and a domain you control before store submission.
-- [ ] Configure the requested league notification sender `archangelproductions0@gmail.com` with an email provider that verifies the sender and supports scheduled delivery; test delivery, unsubscribe/preferences, and bounce handling before enabling reminders.
-- [x] Web game, responsive layout, web manifest, service worker, and app icons.
-- [x] Capacitor configuration and iOS/Android dependencies for a later native wrapper.
-- [x] GitHub Actions workflow that publishes the www/ folder to GitHub Pages.
-- [x] Supabase client adapter and server-side AI function scaffolds.
-- [x] Earlier requested dialogue improvements: more responsive AI conversation and a warmer end-of-game exchange.
-- [x] Added a clearer, staged round reveal, a short pause before elimination names appear, and concise round-specific dialogue guidance.
-- [x] Fixed missing Killcard title/description translations and prevented the forced Killcard from returning later in the same game.
-- [x] Added a single-player Ready button for eliminated spectators and gated developer controls behind the existing server passcode.
-- [x] Corrected the animated intro and online room headings to spell CLIQUE consistently.
-- [x] Added online Ready controls for every real participant, including eliminated spectators; AI seats follow once every real player is ready.
-- [ ] Live PWA installation and update behavior verified on current iOS Safari and Android Chrome devices.
-- [ ] Online multiplayer verified against the currently deployed Supabase project.
+## Backend and safety — before public release
+- [ ] Verify production Supabase migrations and restrictive row-level policies against a staging copy. Test that users cannot read private rooms, other accounts, admin data or private league state without authorization.
+- [ ] Test signup, email verification, password recovery, persistent login, guest access, sign-out and expired sessions.
+- [ ] Test public/private room creation, correct and incorrect codes, invitations, reconnect, host disconnect, complete rounds and voting with two real accounts.
+- [ ] Test league enrollment, access restrictions, voting once, deadlines, automatic results, standings and forfeits. Keep paid leagues disabled until billing and access are verified.
+- [ ] Verify reporting, blocking, moderation response, contact channel and urgent escalation. Provide a way to filter objectionable user content and prevent abusive users from contacting others.
+- [ ] Verify in-app account deletion and the Google Play web deletion request link. Delete associated data as required, document necessary retention and process requests to completion.
+- [ ] Review privacy policy and data inventory for email, age, aliases, avatars/photos, chat, voice, AI processing, payments and analytics. Disclose third-party processing and retention accurately.
+- [ ] Keep secrets server-side, test admin denial for ordinary accounts, review logs and set cost alerts. Verify backup and recovery.
+- [ ] Keep microphone and camera optional. Verify permission prompts, refusal, mute/leave and reporting. Disable public voice until moderation and network relay needs are resolved.
+- [ ] Review intellectual property rights and obtain permission for third-party characters or replace unlicensed assets before distribution.
 
-## I can complete in the project
+## Build and test — project work
+- [x] Web manifest, service worker, responsive web app and Capacitor dependencies are present.
+- [ ] Run `npm ci`, `npm test`, and `npm run sync` in the project root. Resolve failures.
+- [ ] Create or verify native Android and iOS projects using Capacitor. Commit appropriate project files and exclude signing secrets.
+- [ ] Configure native icons, launch screens, microphone/camera usage descriptions and deep links. Test OAuth callbacks in the native wrapper.
+- [ ] Check offline startup, updates, touch targets, accessibility, translations, low bandwidth, background/resume and screen sizes.
+- [ ] Run full games on physical Android and iPhone devices, including two-account multiplayer, account deletion and permissions. Record device and build results.
+- [ ] Ensure the native app offers a reliable, complete game experience and meets store quality requirements.
 
-- [x] Inspect the existing PWA, hosting workflow, Supabase integration, and repository notes.
-- [x] Document multiplayer backend gaps and correct setup guidance so the existing SQL is not presented as launch-ready.
-- [ ] Implement and review the missing room procedures and access policies after confirming expected behavior against the actual deployed Supabase project.
-- [ ] Improve room recovery, abuse prevention, reporting/blocking, privacy disclosures, and accessibility in code and project documentation.
-- [x] Add starter online-chat report/block controls, local data export/clear, community guidance, and moderation operating notes. These are working-copy changes and do not provide staffed review or server-side account deletion.
-- [x] Add a private-report/deletion-request SQL migration, a manual moderation/deletion runbook, and draft privacy disclosures. Production behavior still depends on reviewed migration deployment, Cron verification, owner contact details, and an assigned moderator.
-- [x] Prepare an initial low-cost marketing pilot plan, draft video scripts, budget ranges, and outcome metrics in [MARKETING-LAUNCH-PLAN.md](MARKETING-LAUNCH-PLAN.md).
-- [ ] Prepare store listing drafts, privacy/terms drafts, icon assets, and Capacitor project changes.
-- [ ] Help diagnose failures from build logs, store review feedback, or a user-provided test report.
+## Google Play
+- [ ] Owner: create and verify a Play Console developer account. Full distribution normally has a US$25 one-time registration fee; local requirements may vary.
+- [ ] Build a signed Android App Bundle (AAB), set version name/code and protect the signing key. Configure Play App Signing.
+- [ ] Check current target API requirements immediately before upload. Google's published schedule specifies Android 16 / API 36 for new phone apps from 31 August 2026.
+- [ ] Prepare store title, short/full description, icon, feature graphic, phone screenshots, support contact and privacy URL.
+- [ ] Complete Data safety, content rating, target audience, ads declaration, app access instructions and account deletion URL.
+- [ ] For qualifying new personal accounts, run a closed test with at least 12 testers opted in continuously for 14 days, then apply for production access.
+- [ ] Upload to internal/closed testing, review pre-launch reports and resolve issues. Configure Play Billing for digital purchases where required.
+- [ ] Owner: review declarations, submit production release and respond to Google review.
 
-## You need to do or provide
+## Apple App Store
+- [ ] Owner: enroll in Apple Developer Program. Standard membership is US$99/year or local equivalent. Individual enrollment displays the legal seller name.
+- [ ] Use a Mac with current Xcode and the SDK required by Apple at submission time. Configure signing, bundle ID, capabilities and version/build numbers.
+- [ ] Archive and upload through Xcode to App Store Connect. Test using TestFlight and resolve crashes and permission issues.
+- [ ] Prepare screenshots for required device sizes, description, keywords, support URL, privacy URL, age rating and App Privacy answers.
+- [ ] Supply reviewer access or a working demo account, explain multiplayer and provide review instructions.
+- [ ] Verify in-app account deletion and user-generated content safeguards. Configure StoreKit purchases where required.
+- [ ] Owner: complete agreements, tax and banking forms if selling, submit for review and address feedback.
 
-- [ ] Confirm which Supabase project is the real one and whether it already contains deployed room procedures or policies not checked into this repository.
-- [ ] Create/manage hosting, Supabase, Apple Developer, and Google Play accounts; keep account passwords and private keys out of chat and the repository.
-- [ ] Rotate any provider credential that has ever been committed or shared, then store the replacement only in the provider's secret manager. Do not reuse a leaked credential.
-- [ ] Add the public Supabase project URL and anon client key to the correct web configuration. These client values are visible to users; protect data with server rules.
-- [ ] Confirm controller identity and obtain a business postal address for the legal notice; the owner has instructed that their home address must not be published. Support email `archangelproductions@gmail.com`, future 8+ goal, initial 15+ self-declared age gate, weekly routine report review, and urgent response target within 24 hours (no later than 48 hours) have been recorded. Establish monitored urgent escalation and backup coverage; parental consent/age assurance for future under-15 access and French legal review remain unresolved.
-- [ ] Test installation, offline behavior, invites, and complete games on real iPhone and Android devices and different network conditions.
-- [ ] Before enabling optional voice publicly, apply and verify `supabase/voice-chat.sql`, configure a TURN relay for restrictive networks, add voice-participant report/block handling, and test mic permission, mute/leave, and native Capacitor permissions on real devices.
-- [ ] For native builds, provide access to a Mac with Xcode for iOS and a computer with Android Studio for Android. Sign, upload, complete store forms, and respond to review through your own developer accounts.
-- [ ] Review and approve public changes before release, especially database policies, account/payment behavior, and legal claims.
+## Payments and notifications
+- [ ] Keep league payments locked until entitlements, refunds, restore purchases and server-side verification work.
+- [ ] Review each store's current digital-goods billing rules and regional exceptions before using Stripe in a native app.
+- [ ] Test notification consent, unsubscribe/preferences, delivery and bounce handling. Verify the configured sender and scheduled worker before enabling reminders.
 
-## Stop before public multiplayer
+## Low-cost launch path
+- [ ] Pilot the free installable PWA from the existing public site with invited players. Test installation on Android Chrome and iPhone Safari.
+- [ ] Track completed games, return play, room errors, reports and service costs with privacy-conscious metrics.
+- [ ] Use feedback to decide whether to pay for store enrollment. Native store publishing generally requires the fees above and access to build/test equipment.
 
-- [ ] Add SQL definitions for clicque_room_join, clicque_room_heartbeat, clicque_room_leave, and clicque_room_start. The client invokes these names, but maintained supabase/ source does not define them.
-- [ ] Replace broad docs row-level security policies. The current select policy exposes every document to every signed-in user, and the insert policy allows broad room-path writes. Enforce membership, private-room checks, host permissions, and safe field validation on the server.
-- [ ] Verify private room codes and contents cannot be read by non-members, room state cannot be forged by participants, and rate limits prevent spam and cost abuse.
-- [ ] Check any existing Supabase deployment before changing its schema. Keep a backup and apply reviewed migrations in a staging project first.
-- [ ] Decide what happens when a host disconnects. The current game host runs the game; closing the host app ends the session.
-- [ ] Apply and verify `supabase/moderation-and-privacy.sql` in staging and production, verify report access denials and Cron cleanup, assign human reviewers, publish contact/age/controller facts, and process account-deletion requests safely around Stripe and league data before inviting the public.
-
-## Release sequence
-
-1. Secure and complete the backend in a staging Supabase project.
-2. Run a private pilot with invited groups; record failures, room completion, return play, reports, and AI/backend cost per game.
-3. Publish the PWA from GitHub Pages or another host; confirm the live URL, install steps, and service-worker updates.
-4. Add one optional, fair revenue experiment only after players return. Keep the core game playable for free and account for payment fees, taxes, refunds, AI costs, and support.
-5. Package the proven experience with Capacitor, test on physical devices, prepare store materials and billing, then submit from your own Apple and Google developer accounts.
-
-## Lowest-cost app launch path
-
-- [ ] Launch the PWA first from GitHub Pages or another free static host. Publish the URL and let users install it from their browser; this avoids store enrollment fees while you validate the game.
-- [ ] Add a clear “Install Clique” guide for iPhone and Android and verify the current install flow on physical devices.
-- [ ] Keep hosting, Supabase, email, AI, and payment costs within free tiers during a small invite-only beta; set provider spend limits and alerts before opening registration.
-- [ ] If store distribution is needed, wrap the existing web app with the already-configured Capacitor project and submit using your own developer accounts. Apple enrollment is currently US$99 per year; Google Play Console registration is currently a one-time US$25 fee. Store review, device access, signing, taxes, and any paid services can still add cost.
-- [ ] Avoid paid store publishing until the private beta has stable sign-in, room recovery, moderation, deletion, privacy information, and a tested release build.
-
-## Completion evidence to collect
-
-- Live PWA URL and successful install screenshots from iOS and Android.
-- Supabase migration/version record and confirmation that room procedures and restrictive policies are deployed.
-- Results from two-device multiplayer sessions, including disconnect/rejoin and private-room access checks.
-- Store build identifiers, signing/upload status, privacy disclosures, support URL, and review outcome for each store.
-- A simple dashboard for player return rates, completed games, room failures, reports, AI spend, and revenue after variable costs.
-
+## Official references
+- [Google Play testing](https://support.google.com/googleplay/android-developer/answer/14151465)
+- [Google Play target API](https://support.google.com/googleplay/android-developer/answer/11926878)
+- [Google Play user data](https://support.google.com/googleplay/android-developer/answer/10144311)
+- [Apple enrollment](https://developer.apple.com/help/account/membership/program-enrollment)
+- [Apple review guidelines](https://developer.apple.com/app-store/review/guidelines/)
+- [Apple account deletion](https://developer.apple.com/go/?id=ar-ad-support)
