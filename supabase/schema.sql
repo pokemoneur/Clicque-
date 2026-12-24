@@ -18,8 +18,9 @@ alter publication supabase_realtime add table public.docs;
 
 alter table public.docs enable row level security;
 
--- Anyone signed in (anonymous sign-in counts) can read.
-create policy "docs read" on public.docs for select to authenticated using (true);
+-- Restrict document reads to the creator by default. Apply room-security.sql
+-- after room RPCs are installed to grant access to active room members only.
+create policy "docs read own" on public.docs for select to authenticated using (owner = auth.uid());
 -- Create: only inside the game's own collections.
 create policy "docs insert" on public.docs for insert to authenticated
   with check (parent like 'rooms%' or parent = 'reports');
@@ -45,3 +46,4 @@ create table if not exists public.dev_config (
 alter table public.dev_config enable row level security;
 revoke all on public.dev_config from anon, authenticated;
 -- (no policies on purpose)
+

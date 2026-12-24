@@ -87,10 +87,14 @@ window.__clicqueAuth={
 window.__clicqueAdmin={call:async body=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');
 const r=await sb.functions.invoke('admin-config',{body});
 if(r.error){let msg='';try{msg=(await r.error.context.json()).error}catch(e){}throw new Error(msg||String(r.error.message||'error'))}return r.data}};
-window.__clicqueRooms={call:async(action,code,details={})=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');
+window.__clicqueRooms={
+list:async()=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');const r=await sb.rpc('clicque_room_list');if(r.error)throw err('unavailable',r.error.message);return r.data||[]},
+preview:async code=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');const r=await sb.rpc('clicque_room_preview',{p_code:code});if(r.error)throw err('unavailable',r.error.message);return r.data||null},
+call:async(action,code,details={})=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');
 const names={join:'clicque_room_join',heartbeat:'clicque_room_heartbeat',leave:'clicque_room_leave',start:'clicque_room_start'};const fn=names[action];if(!fn)throw new Error('Unknown room action');
 const args=action==='start'||action==='leave'?{p_code:code}:{p_code:code,p_name:details.name||'',p_emo:details.emo||'',p_codeword:details.code||''};
-const r=await sb.rpc(fn,args);if(r.error)throw err('unavailable',r.error.message);return r.data}};
+const r=await sb.rpc(fn,args);if(r.error)throw err('unavailable',r.error.message);return r.data}
+};
 window.__clicqueLeagues={
  uid:async()=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');return sb.__uid},
  wallet:async()=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');const r=await sb.rpc('clique_league_wallet');if(r.error)throw new Error(r.error.message);return r.data},
@@ -119,3 +123,4 @@ if(sb)for(const fn of ['chat-ai','admin-config']){let ok=false;try{const x=await
 out.push({ok,name:'Function '+fn+' is deployed '+(fn==='chat-ai'?'(AI chat)':'(developer settings)'),hint:'Run: supabase functions deploy '+fn})}
 return out};
 })();
+

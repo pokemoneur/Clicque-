@@ -1,0 +1,40 @@
+name: Backend security audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '23 09 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-audit:
+    name: Secret and access-control checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Scan tracked app and backend source for embedded credentials
+        run: node scripts/security-audit.mjs
+
+      - name: Check browser JavaScript syntax
+        run: |
+          node scripts/check-inline-scripts.mjs
+          node --check www/platform.js
+          node --check www/admin-dashboard.js
+          node --check www/sw.js
+
+      - name: Check dependencies when a lockfile is present
+        if: ${{ hashFiles('package-lock.json') != '' }}
+        run: npm audit --omit=dev --audit-level=high
+

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Added a scheduled backend security audit for embedded credentials and access-control guardrails. AI chat now verifies Supabase sessions, and production room documents are restricted to room participants through safe room-list and preview RPCs.
 - Replaced the developer AI-only screen with a private owner dashboard: account and activity overview, searchable account list with suspend/restore controls, league monitoring, approved league tester access, report review, account deletion request tracking, payment status, and AI provider settings. Dashboard data/actions require both the signed-in `charlesniagnebiz@gmail.com` account and the server-held developer passcode.
 - Daily rounds open automatically at the scheduled hour. A prominent round button takes each active player to their decisions and shows the remaining time in the one-hour window.
 - Forfeiting removes that league from the forfeiting player's Current Leagues list while leaving it available to everyone else.

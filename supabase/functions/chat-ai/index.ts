@@ -26,8 +26,12 @@ async function config() {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  let uid = "anon";
-  try { uid = JSON.parse(atob((req.headers.get("authorization") || "").split(".")[1] || "")).sub || "anon"; } catch (_) {}
+  const authorization = req.headers.get("authorization") || "";
+  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
+  if (!token) return json({ error: "sign in required" }, 401);
+  const { data: authData, error: authError } = await sb.auth.getUser(token);
+  if (authError || !authData.user) return json({ error: "invalid session" }, 401);
+  const uid = authData.user.id;
   const now = Date.now(), recent = (hits.get(uid) || []).filter((t) => now - t < 60_000);
   if (recent.length >= 20) return json({ error: "rate limited" }, 429);
   hits.set(uid, [...recent, now]);
@@ -43,3 +47,4 @@ serve(async (req) => {
   const text = parseResponse(cfg.provider, await r.json());
   return json({ text });
 });
+

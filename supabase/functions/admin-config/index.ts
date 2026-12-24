@@ -48,7 +48,7 @@ serve(async (req) => {
   const actor = authData.user;
   if (authError || !actor || actor.email?.toLowerCase() !== ADMIN_EMAIL) return fail("Developer account required", 403);
 
-  const who = req.headers.get("x-forwarded-for") || actor.id;
+  const who = actor.id;
   const now = Date.now();
   const recent = (tries.get(who) || []).filter((time) => now - time < 600_000);
   if (recent.length >= 8) return fail("Too many tries", 429);

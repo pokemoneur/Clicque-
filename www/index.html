@@ -403,13 +403,10 @@ async function netDoctor(){const res=[],draw=()=>{const e=q('dg');if(e)e.innerHT
 screen(hdr(t('diag'),'online()')+'<div class="card" id="dg"><p class="muted">…</p></div>');
 const ok=await netInit();add(ok,'Server connection','Real online rooms need the Netlify or app version with your Supabase details in www/config.js, and Anonymous sign-ins turned on in Supabase. Inside the Claude page you also need edit access to it.');
 if(window.__clicqueShim&&window.__clicqueShim.diag){try{(await window.__clicqueShim.diag()).forEach(x=>add(x.ok,x.name,x.hint))}catch(e){add(false,'Server checks','Could not run the server checks.')}}
-if(!ok)return;const db=NET.db,id='rooms/diag_'+NET.uid;
+if(!ok)return;
 try{add(!!NET.uid,'Anonymous account','Turn on Anonymous sign-ins in Supabase (Authentication, Providers).');
-await db.doc(id).set({status:'diag',n:1});add(true,'Can write a document','');
-const g=await db.doc(id).get();add(g.exists&&g.data().status==='diag','Can read it back','Run supabase/schema.sql again: the read policy is missing.');
-let seen=false;const un=db.doc(id).onSnapshot(s=>{if(s.exists&&s.data().n===2)seen=true},()=>{});await new Promise(r=>setTimeout(r,500));await db.doc(id).update({n:2});for(let i=0;i<16&&!seen;i++)await new Promise(r=>setTimeout(r,250));try{un()}catch(e){}
-add(seen,'Live updates (realtime) work','In Supabase run: alter publication supabase_realtime add table public.docs; and make sure Realtime is enabled for the project.');
-await db.doc(id).delete();add(true,'Can delete','')}catch(e){add(false,'Database access','Run supabase/schema.sql in the SQL editor, then reload. Error: '+String((e&&e.message)||e).slice(0,120))}}
+const rooms=await window.__clicqueRooms.list();add(Array.isArray(rooms),'Secure room listing','Open-room details load through a safe function; private room codes are withheld.');
+}catch(e){add(false,'Room access','Apply supabase/room-security.sql in Supabase, then reload. Error: '+String((e&&e.message)||e).slice(0,120))}}
 function forgetMem(b){MEM=blankMem();SW={acc:1,quiet:1,loud:1,deflect:1,survivor:1};try{localStorage.removeItem('clicque_mem');localStorage.removeItem('clicque_sw');localStorage.removeItem('clicque_cast')}catch(e){}if(b)b.textContent='✓'}
 const REVAVG={5:1.0,6:1.13,7:1.36,8:1.4,9:1.79,10:2.03};   // average revival rounds per game, measured over simulated games
 const estimate=(n,chat)=>{const rev=REVAVG[n]||1.5,rounds=(n-2)+rev,per=(chat||0)+40,tot=5+rounds*per+rev*34+20+(chat?49:5);return{min:Math.max(1,Math.round(tot/60)),per:Math.round(per)}};
@@ -540,10 +537,10 @@ const mkCode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Ma
 const cleanName=s=>String(s||'').replace(/[^\w \-\u00c0-\u00ff]/g,'').trim().slice(0,12)||'Player';
 async function mpCreate(r){RUN++;clearT();mpClean();const code=mkCode();MP.code=code;MP.host=true;MP.r=r;MP.starting=false;
 try{await NET.db.doc('rooms/'+code).set({name:r.name,n:r.n,chat:r.chat,priv:!!r.priv,voice:!!r.voice,pcode:r.code||'',host:NET.uid,status:'lobby',cnt:1,ts:Date.now()});
- await roomCall('join',code,{name:CFG.name,emo:CFG.avatar,code:r.code||''});mpLobby()}catch(e){lobby(r)}}
+ await roomCall('join',code,{name:CFG.name,emo:CFG.avatar,code:r.code||''});saveRoom(code,r.code||'');mpLobby()}catch(e){lobby(r)}}
 const roomMatch=(r,qs)=>{qs=String(qs||'').trim().toLowerCase();return !qs||String(r.name||'').toLowerCase().includes(qs)||String(r.id||'').toLowerCase().includes(qs)};
 const savedRoom=()=>{try{const x=JSON.parse(localStorage.getItem('clicque_room')||'null');return x&&Date.now()-x.ts<6*3600*1000?x:null}catch(e){return null}};
-const saveRoom=code=>{try{localStorage.setItem('clicque_room',JSON.stringify({code,ts:Date.now()}))}catch(e){}};
+const saveRoom=(code,codeword='')=>{try{localStorage.setItem('clicque_room',JSON.stringify({code,codeword,ts:Date.now()}))}catch(e){}};
 const clearSaved=()=>{try{localStorage.removeItem('clicque_room')}catch(e){}};
 const roomCall=(action,code,details={})=>window.__clicqueRooms?window.__clicqueRooms.call(action,code,details):Promise.reject(new Error('Room server functions are not installed yet'));
 const inviteHref=(code,pass='')=>{const u=new URL(location.href);u.hash='';u.search='';u.searchParams.set('room',code);if(pass)u.searchParams.set('code',pass);return u.href};
@@ -552,16 +549,17 @@ async function joinLeagueLink(){if(!await accountRequired('Online Leagues'))retu
 function drawRooms(){const el=q('rl');if(!el)return;const rs=(MP.rooms||[]).filter(r=>roomMatch(r,MP.q));
 el.innerHTML=rs.length?rs.map(r=>`<div class="card"><b>${esc(r.name)}</b> <small class="muted">#${esc(r.id)}</small> ${r.priv?'🔒 Private room · code required':'🌍 Public room'}<p class="muted">${t('roomLine',r.cnt||1,r.n,r.chat)} ${r.voice?'· 🎙 '+t('voiceOptional'):''}</p>${r.priv?`<input id="rc_${esc(r.id)}" placeholder="${t('code')}" maxlength="8" autocomplete="off"><small id="re_${esc(r.id)}" class="muted"></small>`:''}<button class="btn" onclick="mpJoin('${esc(r.id)}')">${t('joinBtn')}</button></div>`).join(''):`<p class="muted">${t('noRooms')}</p>`}
 function joinReal(){RUN++;clearT();mpClean();MP.rooms=[];MP.q='';
-screen(hdr(t('join'),'online()')+`<input id="rs" placeholder="${t('searchPh')}" maxlength="24" oninput="MP.q=this.value;drawRooms()" style="margin-bottom:8px"><h3>${t('liveRooms')}</h3><div id="rl"></div>`);const lim=Date.now()-30*60000;
-MP.unsubs.push(NET.db.collection('rooms').where('status','==','lobby').onSnapshot(s=>{MP.rooms=s.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.ts>lim&&(r.cnt||1)<r.n);drawRooms()},e=>{}))}
-async function resumeRoom(){const sv=savedRoom();if(!sv)return;try{const s=await NET.db.doc('rooms/'+sv.code).get();if(!s.exists||['closed','done'].includes(s.data().status)){clearSaved();return online()}
-const r=s.data();MP.code=sv.code;MP.host=r.host===NET.uid;MP.starting=false;MP.r={name:r.name,n:r.n,chat:r.chat,priv:r.priv,voice:!!r.voice,code:r.pcode};
-if(r.status==='playing'&&MP.host){await roomCall('leave',sv.code);await roomCall('join',sv.code,{name:CFG.name,emo:CFG.avatar,code:r.pcode||''});MP.host=false;mpLobby();return}
-await roomCall('join',sv.code,{name:CFG.name,emo:CFG.avatar,code:r.pcode||''});if(r.status==='playing')clientRun(sv.code);else mpLobby()}catch(e){clearSaved();online()}}
+screen(hdr(t('join'),'online()')+`<input id="rs" placeholder="${t('searchPh')}" maxlength="24" oninput="MP.q=this.value;drawRooms()" style="margin-bottom:8px"><h3>${t('liveRooms')}</h3><div id="rl"></div>`);
+const refresh=async()=>{try{MP.rooms=await window.__clicqueRooms.list();drawRooms()}catch(e){const el=q('rl');if(el)el.innerHTML=`<p class="muted">Could not load rooms: ${esc(e.message||'server error')}</p>`}};
+refresh();const timer=setInterval(refresh,12000);MP.unsubs.push(()=>clearInterval(timer))}
+async function resumeRoom(){const sv=savedRoom();if(!sv)return;try{const r=await window.__clicqueRooms.preview(sv.code);if(!r||['closed','done'].includes(r.status)){clearSaved();return online()}
+MP.code=sv.code;MP.host=r.host===NET.uid;MP.starting=false;MP.r={name:r.name,n:r.n,chat:r.chat,priv:r.priv,voice:!!r.voice,code:sv.codeword||''};
+if(r.status==='playing'&&MP.host){await roomCall('leave',sv.code);await roomCall('join',sv.code,{name:CFG.name,emo:CFG.avatar,code:sv.codeword||''});MP.host=false;mpLobby();return}
+await roomCall('join',sv.code,{name:CFG.name,emo:CFG.avatar,code:sv.codeword||''});if(r.status==='playing')clientRun(sv.code);else mpLobby()}catch(e){clearSaved();online()}}
 function clWatch(){const e=q('hoff');if(!e||!CL.st)return;e.innerHTML=(CL.st.hb&&!CL.st.over&&Date.now()-CL.lastSeen>50000)?`<div class="toast" style="margin-bottom:8px">⚠️ ${t('hostOff')}</div>`:''}
-async function mpJoin(id,fromInvite=false,inviteCode=''){try{const s=await NET.db.doc('rooms/'+id).get();if(!s.exists){alert('This room no longer exists.');return false}const r=s.data();
-let code=r.pcode||'';if(r.priv){const el=q('rc_'+id);if(fromInvite)code=inviteCode;else code=el?el.value.trim():'';if(code!==r.pcode){if(el){el.style.borderColor='var(--ac)';const err=q('re_'+id);if(err)err.textContent=code?'That code is not correct. Try again.':'Enter the room code to join.'}else alert('That private room link has an invalid room code.');return false}}
-await roomCall('join',id,{name:CFG.name,emo:CFG.avatar,code});MP.code=id;MP.host=r.host===NET.uid;MP.starting=false;MP.r={name:r.name,n:r.n,chat:r.chat,priv:r.priv,voice:!!r.voice,code:r.pcode};saveRoom(id);mpLobby();return true}catch(e){alert('Could not join this online room: '+(e.message||'server error'));return false}}
+async function mpJoin(id,fromInvite=false,inviteCode=''){try{const r=await window.__clicqueRooms.preview(id);if(!r){alert('This room is no longer open.');return false}
+let code='';if(r.priv){const el=q('rc_'+id);code=fromInvite?inviteCode:(el?el.value.trim():'')}
+await roomCall('join',id,{name:CFG.name,emo:CFG.avatar,code});MP.code=id;MP.host=r.host===NET.uid;MP.starting=false;MP.r={name:r.name,n:r.n,chat:r.chat,priv:r.priv,voice:!!r.voice,code};saveRoom(id,code);mpLobby();return true}catch(e){const msg=e.message||'server error',el=q('re_'+id);if(el){el.style.borderColor='var(--ac)';el.textContent=/code|private|access/i.test(msg)?'That code is not correct. Try again.':msg}else alert('Could not join this online room: '+msg);return false}}
 function mpLobby(){mpClean();const db=NET.db,code=MP.code;
 MP.hb=setInterval(()=>roomCall('heartbeat',code,{name:CFG.name,emo:CFG.avatar,code:MP.r?.code||''}).catch(()=>{}),15000);roomCall('heartbeat',code,{name:CFG.name,emo:CFG.avatar,code:MP.r?.code||''}).catch(()=>{});
 MP.unsubs.push(db.collection(`rooms/${code}/members`).onSnapshot(s=>{MP.members=s.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>a.ts-b.ts);drawMP()},e=>setTimeout(()=>{if(MP.code===code)mpLobby()},2500)));
@@ -583,7 +581,7 @@ async function report(by,txt){const choice=prompt('Report reason: 1 harassment, 
 const CL={st:null,msgs:[],voted:0,round:-1};
 function safeHTML(h){const doc=new DOMParser().parseFromString('<body>'+h+'</body>','text/html'),ok=new Set(['DIV','SPAN','B','EM','H2','H3','P','BR']);
 const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType===1){if(!ok.has(c.tagName)){c.remove();return}[...c.attributes].forEach(a=>{if(a.name!=='class')c.removeAttribute(a.name)});walk(c)}})};walk(doc.body);return doc.body.innerHTML}
-function clientRun(code){RUN++;clearT();mpClean();MP.hb=setInterval(()=>roomCall('heartbeat',code,{name:CFG.name,emo:CFG.avatar,code:MP.r?.code||''}).catch(()=>{}),15000);roomCall('heartbeat',code,{name:CFG.name,emo:CFG.avatar,code:MP.r?.code||''}).catch(()=>{});CL.msgs=[];CL.voted=0;CL.round=-1;CL.st=null;clearInterval(CL.wd);CL.lastSeen=Date.now();CL.wd=setInterval(clWatch,5000);saveRoom(code);
+function clientRun(code){RUN++;clearT();mpClean();MP.hb=setInterval(()=>roomCall('heartbeat',code,{name:CFG.name,emo:CFG.avatar,code:MP.r?.code||''}).catch(()=>{}),15000);roomCall('heartbeat',code,{name:CFG.name,emo:CFG.avatar,code:MP.r?.code||''}).catch(()=>{});CL.msgs=[];CL.voted=0;CL.round=-1;CL.st=null;clearInterval(CL.wd);CL.lastSeen=Date.now();CL.wd=setInterval(clWatch,5000);saveRoom(code,MP.r?.code||'');
 screen(hdr('CLIQUE','mpLeave()')+'<div id="voiceDock"></div><div id="hoff"></div><div id="ro" class="stage"></div><div id="th"></div><div id="pn" class="card"></div>');voiceUI();const db=NET.db;
 MP.unsubs.push(db.doc('rooms/'+code).onSnapshot(s=>{if(!s.exists){clearSaved();mpLeave();return}MP.room=s.data();MP.host=MP.room.host===NET.uid;if(MP.room.status==='lobby'){clearInterval(CL.wd);G=null;mpLobby()}else if(MP.room.status==='closed'){mpLeave()}},e=>setTimeout(()=>{if(MP.code===code)clientRun(code)},2500)));
 MP.unsubs.push(db.doc(`rooms/${code}/live/state`).onSnapshot(s=>{if(s.exists){CL.st=s.data();CL.lastSeen=Date.now();clRender()}},e=>setTimeout(()=>{if(MP.code===code)clientRun(code)},2500)));
@@ -1355,3 +1353,4 @@ Object.entries(s.rel||{}).forEach(([n,r])=>{const i=id(n);if(i===null||i===b.id)
 
 boot();
 </script><script src="admin-dashboard.js?v=1"></script></body></html>
+
