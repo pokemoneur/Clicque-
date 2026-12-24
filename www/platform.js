@@ -25,6 +25,7 @@ function mkDb(sb){
 const parentOf=p=>p.split('/').slice(0,-1).join('/'),idOf=p=>p.split('/').pop();
 function docRef(path){return{id:idOf(path),path,
 async get(){const{data,error}=await sb.from('docs').select('data').eq('path',path).maybeSingle();if(error)throw err('unavailable',error.message);return snapDoc(idOf(path),data?data.data:null)},
+async create(d){const{error}=await sb.from('docs').insert({path,parent:parentOf(path),id:idOf(path),data:d});if(error)throw err('invalid_argument',error.message)},
 async set(d){const{error}=await sb.from('docs').upsert({path,parent:parentOf(path),id:idOf(path),data:d});if(error)throw err('invalid_argument',error.message)},
 async update(d){const s=await this.get();if(!s.exists)throw err('invalid_argument','document does not exist');await this.set(merge(s.data(),d))},
 async delete(){const{error}=await sb.from('docs').delete().eq('path',path);if(error)throw err('unavailable',error.message)},
