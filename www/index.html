@@ -105,6 +105,23 @@ a{color:var(--ac2)}
 #dock .bar button.lk{opacity:.72;filter:grayscale(.5)}#dock .bar button.lk span{font-size:23px}
 
 .rxs{margin-top:8px;font-size:13px;color:var(--mut);text-align:left}.rxs div{margin:2px 0}.rxs b{color:var(--ink)}
+
+/* Comfortable controls and layouts on small screens */
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ac2);outline-offset:2px}
+button,input,select,textarea{font-family:inherit}
+@media(max-width:600px){
+ #app{width:100%;padding:12px max(14px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+ .btn,.back,.tabs button{min-height:44px}
+ .back{min-width:44px}.tabs{display:flex;flex-wrap:wrap;gap:6px}.tabs button{flex:1 1 auto;padding:8px 10px}
+ .row{flex-wrap:wrap}.row .btn{flex:1 1 120px;padding:10px 12px}
+ .card{min-width:0;overflow-wrap:anywhere}
+ textarea{width:100%;box-sizing:border-box;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+ .hdr h2{min-width:0;overflow-wrap:anywhere}.hdr .back{flex-shrink:0}
+ .music-fab{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.dev-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.dev-heading h2{margin:0}.tabs{overflow-x:auto;scrollbar-width:thin}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #7355ff;outline-offset:2px}
 </style></head><body><div id="app"></div>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -123,7 +140,7 @@ window.__cliqueLoadSupabase=function(timeout=2500){
   });
 };
 </script>
-<script src="platform.js"></script>
+<script src="platform.js?v=24"></script>
 <script src="league-rounds.js?v=22"></script>
 <link rel="stylesheet" href="league-rounds.css?v=22">
 <script>
@@ -164,7 +181,7 @@ function sfx(kind){if(!CFG.sound)return;const play=()=>{if(!AUDIO.started||!CFG.
 function musicSync(){if(!AUDIO.ctx||!AUDIO.started)return;if(!CFG.music){clearTimeout(AUDIO.timer);AUDIO.timer=0;if(AUDIO.music)try{AUDIO.music.gain.gain.setTargetAtTime(.0001,AUDIO.ctx.currentTime,.35)}catch(e){}audioPrompt();return}const c=AUDIO.ctx,mv=Math.max(.08,Math.min(.8,Number(CFG.musicVolume)||.45));if(AUDIO.music){AUDIO.music.gain.gain.setTargetAtTime(mv,c.currentTime,.35);if(AUDIO.timer){audioPrompt();return}}else{const g=c.createGain();g.gain.value=.0001;g.connect(AUDIO.master);g.gain.setTargetAtTime(mv,c.currentTime,.35);AUDIO.music={gain:g,play:null}}const scale=[0,3,7,10,12,10,7,3],play=()=>{if(!CFG.music||!AUDIO.started)return;if(c.state!=='running'){AUDIO.timer=setTimeout(play,1000);return}const i=AUDIO.beat++%scale.length,root=174.61*Math.pow(2,scale[i]/12),at=c.currentTime+.04;[root,root*1.25,root*1.5,root*2].forEach((f,j)=>{const o=c.createOscillator(),v=c.createGain(),lfo=c.createOscillator(),lg=c.createGain();o.type='sine';o.frequency.value=f;v.gain.setValueAtTime(.0001,at);v.gain.linearRampToValueAtTime(j===0?.16:.06,at+1.8);v.gain.setTargetAtTime(.0001,at+6,1.3);lfo.frequency.value=.12+j*.025;lg.gain.value=f*.003;lfo.connect(lg);lg.connect(o.frequency);o.connect(v);v.connect(AUDIO.music.gain);lfo.start(at);o.start(at);o.stop(at+10);lfo.stop(at+10)});AUDIO.timer=setTimeout(play,7200)};AUDIO.music.play=play;if(!AUDIO.timer)play();audioPrompt()}
 function audioSettings(){CFG.volume=Math.max(0,Math.min(.6,Number(CFG.volume)||0));if(AUDIO.music&&AUDIO.ctx&&CFG.music)AUDIO.music.gain.gain.setTargetAtTime(Math.max(.08,Math.min(.8,Number(CFG.musicVolume)||.35)),AUDIO.ctx.currentTime,.25);if(AUDIO.started&&CFG.music)musicSync();audioPrompt()}
 document.addEventListener('pointerdown',audioUnlock,{passive:true});document.addEventListener('keydown',audioUnlock);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&AUDIO.ctx&&AUDIO.ctx.state==='suspended')audioUnlock()});
-const screen=h=>{q('app').innerHTML=PHX(h)};
+const screen=h=>{window.__screenVersion=(window.__screenVersion||0)+1;q('app').innerHTML=PHX(h)};
 const hdr=(ti,back='menu()')=>`<div class="hdr"><button class="back" onclick="${back}">‹</button><h2>${ti}</h2></div>`;
 
 /* ---------- i18n: en, es, fr, pt, de, zh ---------- */
@@ -416,11 +433,11 @@ function solo(){screen(hdr(t('single'))+`<div class="card"><label>${t('soloPl')}
 async function online(tab='rooms'){
   if(tab==='league'&&!await accountRequired('Online Leagues'))return;
   screen(hdr(t('online'))+`<p class="muted">…</p>`);
-  const ok=await netInit();
+  const ticket=window.__screenVersion;const ok=await netInit();if(ticket!==window.__screenVersion)return;
   screen(hdr(t('online'))+`<div class="tabs"><button class="${tab==='rooms'?'on':''}" onclick="online('rooms')">🎮 Rooms</button><button class="${tab==='league'?'on':''}" onclick="leagueHub()">🏆 Online Leagues</button></div>${tab==='league'?`<div id="leagueRoot"><p class="muted">Loading leagues…</p></div>`:`<p class="muted">${ok?'':t('onlineNeeds')}</p>${ok&&savedRoom()?`<button class="btn" style="margin-bottom:10px" onclick="resumeRoom()">↩️ ${t('resume')}</button>`:''}<div class="stack"><button class="btn" onclick="create()">➕ ${t('create')}</button><button class="btn" onclick="join()">🚪 ${t('join')}</button></div><button class="btn ghost" style="margin-top:10px" onclick="netDoctor()">🩺 ${t('diag')}</button>`}`);
   if(tab==='league')await leagueHub();
 }
-function create(){screen(hdr(t('create'),'online()')+`<div class="card"><label for="rn">${t('roomName')}</label><input id="rn" maxlength="24" value="My clique"><label for="rg">${t('players')}</label><select id="rg">${Array.from({length:6},(_,i)=>`<option value="${i+5}" ${i===2?'selected':''}>${i+5}</option>`).join('')}</select><label for="rc">${t('chatSess')}</label><select id="rc" onchange="q('cu').style.display=this.value==='c'?'block':'none'"><option value="0">${t('noChat')}</option><option value="60">${t('sec',60)}</option><option value="90" selected>${t('sec',90)}</option><option value="180">${t('min3')}</option><option value="c">${t('custom')}</option></select><input id="cu" type="number" min="30" max="300" value="90" aria-label="${esc(t('chatSess'))}" style="display:none"><label><input id="pv" type="checkbox"> ${t('priv')}</label><input id="ac" maxlength="8" placeholder="${t('code')}" autocomplete="off"><label class="chk"><input id="voiceRoom" type="checkbox"> ${t('voiceRoomLabel')}</label><p class="muted">${t('voiceRoomHint')}</p><button class="btn" onclick="mk()">${t('createBtn')}</button></div>`)}async function mk(){const c=q('rc').value=='c'?Math.max(30,Math.min(300,+q('cu').value||90)):+q('rc').value;const r={name:q('rn').value.trim()||'My clique',n:+q('rg').value,chat:c,priv:q('pv').checked,code:q('ac').value.trim(),voice:!!q('voiceRoom')?.checked,host:true};if(await netInit())mpCreate(r);else lobby(r)}
+function create(){screen(hdr(t('create'),'online()')+`<div class="card"><label for="rn">${t('roomName')}</label><input id="rn" maxlength="24" value="My clique"><label for="rg">${t('players')}</label><select id="rg">${Array.from({length:6},(_,i)=>`<option value="${i+5}" ${i===2?'selected':''}>${i+5}</option>`).join('')}</select><label for="rc">${t('chatSess')}</label><select id="rc" onchange="q('cu').style.display=this.value==='c'?'block':'none'"><option value="0">${t('noChat')}</option><option value="60">${t('sec',60)}</option><option value="90" selected>${t('sec',90)}</option><option value="180">${t('min3')}</option><option value="c">${t('custom')}</option></select><input id="cu" type="number" min="30" max="300" value="90" aria-label="${esc(t('chatSess'))}" style="display:none"><label><input id="pv" type="checkbox"> ${t('priv')}</label><input id="ac" maxlength="8" placeholder="${t('code')}" autocomplete="off"><label class="chk"><input id="voiceRoom" type="checkbox"> ${t('voiceRoomLabel')}</label><p class="muted">${t('voiceRoomHint')}</p><button class="btn" onclick="mk()">${t('createBtn')}</button></div>`)}async function mk(){const c=q('rc').value=='c'?Math.max(30,Math.min(300,+q('cu').value||90)):+q('rc').value;const r={name:q('rn').value.trim()||'My clique',n:+q('rg').value,chat:c,priv:q('pv').checked,code:q('ac').value.trim(),voice:!!q('voiceRoom')?.checked,host:true};if(await netInit())return mpCreate(r);showRoomFailure('Could not connect to online rooms. Check your connection and try again.')}
 let LEAGUE_TAB='new',LEAGUE_CACHE=[],LEAGUE_PICK=null,LEAGUE_PAYMENT_FLOW='create';
 const LAPI=()=>window.__clicqueLeagues;
 async function leagueActivity(){
@@ -504,7 +521,7 @@ async function leagueForfeit(id){if(!confirm('Forfeit this league entry? The lea
 async function leagueSend(id){const body=q('lc')?.value.trim();if(!body)return;try{await LAPI().call('chat',{p_league:id,p_body:body,p_name:CFG.name});await leagueChat(id)}catch(e){alert(e.message)}}
 async function leagueChat(id){const [chat]=await Promise.all([LAPI().chat(id)]);screen(hdr('League chat',`leagueOpen('${id}')`)+`<div class="card"><div class="log">${chat.map(m=>`<p><b>${esc(m.display_name)}:</b> ${esc(m.body)}</p>`).join('')}</div><div class="row"><input id="lc" maxlength="500" placeholder="Message"><button class="btn" onclick="leagueSend('${id}')">Send</button></div></div>`)}
 async function leagueLog(id){const log=await LAPI().log(id);screen(hdr('League log',`leagueOpen('${id}')`)+`<div class="card">${log.map(x=>`<p>${new Date(x.created_at).toLocaleString()} · ${esc(x.body)}</p>`).join('')}</div>`)}
-async function join(){if(await netInit())return joinReal();joinSim()}
+async function join(){if(await netInit())return joinReal();showRoomFailure('Could not connect to online rooms. Check your connection and try again.')}
 function joinSim(){const nm=shuffle(['Night Owls','Trust Fall','Backstab Club','Cozy Coup','Last Laugh','Velvet Vote']);ROOMS=nm.slice(0,5).map((name,i)=>{const n=5+Math.floor(Math.random()*6);return{name,n,have:1+Math.floor(Math.random()*(n-2)),chat:rnd([60,90,180]),priv:i==1||i==3}});
 screen(hdr(t('join'),'online()')+ROOMS.map((r,i)=>`<div class="card"><b>${r.name}</b> ${r.priv?'🔒':'🌍'}<p class="muted">${t('needs',r.have,r.n,r.n-r.have,r.chat)}</p>${r.priv?`<input id="cd${i}" placeholder="${t('codeDemo')}" maxlength="8">`:''}<button class="btn" onclick="jr(${i})">${t('joinBtn')}</button></div>`).join(''))}
 function jr(i){const r=ROOMS[i];if(r.priv&&q('cd'+i).value.trim()!=='1234'){q('cd'+i).style.borderColor='var(--ac)';return}lobby({...r,host:false})}
@@ -536,8 +553,9 @@ const mpClean=()=>{MP.unsubs.forEach(u=>{try{u()}catch(e){}});MP.unsubs=[];clear
 const mkCode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
 const cleanName=s=>String(s||'').replace(/[^\w \-\u00c0-\u00ff]/g,'').trim().slice(0,12)||'Player';
 async function mpCreate(r){RUN++;clearT();mpClean();const code=mkCode();MP.code=code;MP.host=true;MP.r=r;MP.starting=false;
-try{await NET.db.doc('rooms/'+code).set({name:r.name,n:r.n,chat:r.chat,priv:!!r.priv,voice:!!r.voice,pcode:r.code||'',host:NET.uid,status:'lobby',cnt:1,ts:Date.now()});
- await roomCall('join',code,{name:CFG.name,emo:CFG.avatar,code:r.code||''});saveRoom(code,r.code||'');mpLobby()}catch(e){lobby(r)}}
+try{await NET.db.doc('rooms/'+code).create({name:r.name,n:r.n,chat:r.chat,priv:!!r.priv,voice:!!r.voice,pcode:r.code||'',host:NET.uid,status:'lobby',cnt:1,ts:Date.now()});
+ await roomCall('join',code,{name:CFG.name,emo:CFG.avatar,code:r.code||''});saveRoom(code,r.code||'');mpLobby()}catch(e){MP.code=null;MP.host=false;showRoomFailure('Room creation failed. '+(e.message||'Please try again.'))}}
+function showRoomFailure(message){screen(hdr('Online connection','online()')+'<div class="card" role="alert"><p>'+esc(message)+'</p><button class="btn" onclick="online()">Back to online rooms</button><button class="btn ghost" onclick="netDoctor()">Check connection</button></div>')}
 const roomMatch=(r,qs)=>{qs=String(qs||'').trim().toLowerCase();return !qs||String(r.name||'').toLowerCase().includes(qs)||String(r.id||'').toLowerCase().includes(qs)};
 const savedRoom=()=>{try{const x=JSON.parse(localStorage.getItem('clicque_room')||'null');return x&&Date.now()-x.ts<6*3600*1000?x:null}catch(e){return null}};
 const saveRoom=(code,codeword='')=>{try{localStorage.setItem('clicque_room',JSON.stringify({code,codeword,ts:Date.now()}))}catch(e){}};
@@ -550,7 +568,7 @@ function drawRooms(){const el=q('rl');if(!el)return;const rs=(MP.rooms||[]).filt
 el.innerHTML=rs.length?rs.map(r=>`<div class="card"><b>${esc(r.name)}</b> <small class="muted">#${esc(r.id)}</small> ${r.priv?'🔒 Private room · code required':'🌍 Public room'}<p class="muted">${t('roomLine',r.cnt||1,r.n,r.chat)} ${r.voice?'· 🎙 '+t('voiceOptional'):''}</p>${r.priv?`<input id="rc_${esc(r.id)}" placeholder="${t('code')}" maxlength="8" autocomplete="off"><small id="re_${esc(r.id)}" class="muted"></small>`:''}<button class="btn" onclick="mpJoin('${esc(r.id)}')">${t('joinBtn')}</button></div>`).join(''):`<p class="muted">${t('noRooms')}</p>`}
 function joinReal(){RUN++;clearT();mpClean();MP.rooms=[];MP.q='';
 screen(hdr(t('join'),'online()')+`<input id="rs" placeholder="${t('searchPh')}" maxlength="24" oninput="MP.q=this.value;drawRooms()" style="margin-bottom:8px"><h3>${t('liveRooms')}</h3><div id="rl"></div>`);
-const refresh=async()=>{try{MP.rooms=await window.__clicqueRooms.list();drawRooms()}catch(e){const el=q('rl');if(el)el.innerHTML=`<p class="muted">Could not load rooms: ${esc(e.message||'server error')}</p>`}};
+let fetching=false,lastRooms='';const refresh=async()=>{if(fetching||!q('rl'))return;fetching=true;try{const rooms=await window.__clicqueRooms.list();if(!q('rl'))return;const signature=JSON.stringify(rooms);if(signature!==lastRooms){const codes={};q('rl').querySelectorAll('input[id^="rc_"]').forEach(el=>codes[el.id]=el.value);MP.rooms=rooms;lastRooms=signature;drawRooms();Object.entries(codes).forEach(([id,value])=>{const el=q(id);if(el)el.value=value})}}catch(e){const el=q('rl');if(el&&!lastRooms)el.innerHTML='<p class="muted" role="alert">Could not load rooms. Retrying shortly.</p>'}finally{fetching=false}};
 refresh();const timer=setInterval(refresh,12000);MP.unsubs.push(()=>clearInterval(timer))}
 async function resumeRoom(){const sv=savedRoom();if(!sv)return;try{const r=await window.__clicqueRooms.preview(sv.code);if(!r||['closed','done'].includes(r.status)){clearSaved();return online()}
 MP.code=sv.code;MP.host=r.host===NET.uid;MP.starting=false;MP.r={name:r.name,n:r.n,chat:r.chat,priv:r.priv,voice:!!r.voice,code:sv.codeword||''};
@@ -613,7 +631,20 @@ const isH=p=>!!p&&!!(p.hum||p.rem);
 const A=()=>G.P.filter(p=>p.alive),D=()=>G.P.filter(p=>!p.alive);
 const P=id=>G.P.find(p=>p.id==id)||AI;
 const NET={init:false,ok:false,db:null,user:null,uid:null,seq:Math.floor(Date.now()/1000),votes:{},st:{},wr:0,pushing:false,again:false,ref:null,onVote:null};
-async function netInit(){if(NET.init)return NET.ok;NET.init=true;try{if(!(window.claude&&claude.use))return false;NET.db=await claude.use('db');NET.user=await claude.use('user');if(NET.db&&NET.user){NET.uid=await NET.user.id();const cw=await NET.user.can('data.write');NET.ok=!!NET.uid&&cw!==false}}catch(e){NET.ok=false}return NET.ok}
+let netInitPromise=null;
+async function netInit(){
+ if(NET.ok)return true;
+ if(netInitPromise)return netInitPromise;
+ netInitPromise=(async()=>{try{
+  if(!(window.claude&&claude.use))return false;
+  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!db||!user)return false;
+  const uid=await user.id(),can=await user.can('data.write');
+  if(!uid||can===false)return false;
+  Object.assign(NET,{db,user,uid,ok:true,init:true});return true;
+ }catch(e){return false}})();
+ try{return await netInitPromise}finally{netInitPromise=null}
+}
 const plain=s=>String(s).split('@@PH@@').join('🧑');
 function mpPush(p){if(!G||!G.mp||!NET.ref)return;Object.assign(NET.st,p);if(VOICE.enabled)voiceSync(G.P.map(x=>x.uid).filter(Boolean));if(NET.pushing){NET.again=true;return}NET.pushing=true;
 (async()=>{do{NET.again=false;try{await NET.ref.set({...NET.st,gid:G.gid,seq:++NET.wr,t:Date.now()})}catch(e){}}while(NET.again);NET.pushing=false})()}
@@ -1352,5 +1383,5 @@ b.mem.against=back(s.m.ag,v=>Math.floor(v*.7));b.mem.votedFor=back(s.m.vf,v=>Mat
 Object.entries(s.rel||{}).forEach(([n,r])=>{const i=id(n);if(i===null||i===b.id)return;const cur=REL(b.id,i);cur.tr=Math.round(50+(r.tr-50)*.7);cur.aa=Math.round(40+((r.aa===undefined?40:r.aa)-40)*.7);cur.fr=Math.round(30+(r.fr-30)*.7);cur.re=Math.round(45+(r.re-45)*.7);cur.su=Math.round(15+(r.su-15)*.5);cur.ri=Math.round(r.ri*.8);cur.rs=Math.round(r.rs*.8)})})}
 
 boot();
-</script><script src="admin-dashboard.js?v=1"></script><script src="league-email-settings.js?v=1"></script></body></html>
+</script><script src="admin-dashboard.js?v=2"></script><script src="league-email-settings.js?v=1"></script></body></html>
 
