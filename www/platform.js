@@ -96,6 +96,8 @@ const args=action==='start'||action==='leave'?{p_code:code}:{p_code:code,p_name:
 const r=await sb.rpc(fn,args);if(r.error)throw err('unavailable',r.error.message);return r.data}
 };
 window.__clicqueLeagues={
+ emailPreference:async enabled=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');const r=await sb.rpc('clique_email_preference',{p_enabled:enabled??null});if(r.error)throw new Error(r.error.message);return r.data},
+
  uid:async()=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');return sb.__uid},
  wallet:async()=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');const r=await sb.rpc('clique_league_wallet');if(r.error)throw new Error(r.error.message);return r.data},
  accessList:async()=>{const sb=await getSB();if(!sb)throw new Error('Server not configured');const r=await sb.rpc('clique_league_access_list');if(r.error)throw new Error(r.error.message);return r.data||[]},
