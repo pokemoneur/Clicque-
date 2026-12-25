@@ -58,6 +58,7 @@ begin
   update public.clique_league_email_jobs j set state='skipped'
   where j.state in ('pending','sending') and j.due_at<=now() and (
     not exists(select 1 from public.clique_email_preferences p where p.user_id=j.user_id and p.enabled and p.updated_at<=j.due_at)
+    or not exists(select 1 from public.clique_league_members m where m.league_id=j.league_id and m.user_id=j.user_id and m.state<>'forfeited')
     or (j.scenario<>'rankings' and exists(select 1 from public.clique_league_rounds r where r.id=j.round_id and (r.status<>'open' or r.deadline<=now())))
     or (j.scenario in ('one_hour','ten_minutes') and exists(select 1 from public.clique_league_decisions d where d.round_id=j.round_id and d.user_id=j.user_id))
   );
