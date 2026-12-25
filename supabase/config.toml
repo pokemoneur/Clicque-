@@ -1,2 +1,5 @@
 [functions.clique-stripe-webhook]
 verify_jwt = false
+
+[functions.league-push]
+verify_jwt = false
