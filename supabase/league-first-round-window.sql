@@ -44,4 +44,17 @@ drop trigger if exists clique_schedule_round_window on public.clique_league_roun
 create trigger clique_schedule_round_window before insert on public.clique_league_rounds for each row execute function public.clique_schedule_round_window();
 drop trigger if exists clique_daily_vote_window on public.clique_league_rounds;
 create trigger clique_daily_vote_window before insert or update of opens_at,status on public.clique_league_rounds for each row execute function public.clique_daily_vote_window();
+-- Open previously scheduled first rounds when their selected window is now active.
+-- Leave open/scored rounds and later rounds unchanged.
+with eligible as (
+ select r.id,l.round_timezone tz,l.round_start_period p,
+ date_trunc('day',now() at time zone l.round_timezone)
+ +case when l.round_start_period='noon' then interval '12 hours' else interval '0 hours' end as anchor,
+ now() at time zone l.round_timezone as local_now
+ from public.clique_league_rounds r join public.clique_leagues l on l.id=r.league_id
+ where l.status='active' and r.status='scheduled' and r.round_no=1
+)
+update public.clique_league_rounds r set opens_at=now(),deadline=(e.anchor+interval '12 hours') at time zone e.tz
+from eligible e where r.id=e.id and e.local_now>=e.anchor and e.local_now<e.anchor+interval '12 hours';
+select public.clique_league_advance();
 commit;
