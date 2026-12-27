@@ -131,6 +131,14 @@ html:has(body.clique-main-menu),body.clique-main-menu{overflow-x:hidden;overscro
 body.clique-main-menu{touch-action:pan-y}
 body.clique-main-menu #app{box-sizing:border-box;width:100%;max-width:440px;margin-inline:auto;overflow-wrap:anywhere;touch-action:pan-y}
 body.clique-main-menu .stack,body.clique-main-menu .menu-music-control{margin-inline:auto}
+
+/* Consistent compact mobile scale from the first paint, including boot. */
+@media(max-width:600px){
+ #app{zoom:.88;box-sizing:border-box;width:100%;margin-inline:auto}
+ html,body{overflow-x:hidden;overscroll-behavior-x:none}
+ body.clique-main-menu{touch-action:pan-y}
+ body.clique-main-menu #app{touch-action:pan-y}
+}
 </style></head><body><div id="app"></div>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -191,32 +199,7 @@ function musicSync(){if(!AUDIO.ctx||!AUDIO.started)return;if(!CFG.music){clearTi
 function audioSettings(){CFG.volume=Math.max(0,Math.min(.6,Number(CFG.volume)||0));if(AUDIO.music&&AUDIO.ctx&&CFG.music)AUDIO.music.gain.gain.setTargetAtTime(Math.max(.08,Math.min(.8,Number(CFG.musicVolume)||.35)),AUDIO.ctx.currentTime,.25);if(AUDIO.started&&CFG.music)musicSync();audioPrompt()}
 document.addEventListener('pointerdown',audioUnlock,{passive:true});document.addEventListener('keydown',audioUnlock);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&AUDIO.ctx&&AUDIO.ctx.state==='suspended')audioUnlock()});
 
-let homeFitObserver=null,homeFitFrame=0;
-function clearMenuFit(){
- cancelAnimationFrame(homeFitFrame);
- homeFitObserver?.disconnect();homeFitObserver=null;
- window.removeEventListener('resize',queueHomeFit);
- window.visualViewport?.removeEventListener('resize',queueHomeFit);
- const app=q('app');if(app)app.style.removeProperty('zoom');
-}
-function queueHomeFit(){cancelAnimationFrame(homeFitFrame);homeFitFrame=requestAnimationFrame(fitHomeMenu)}
-function fitHomeMenu(){
- if(!document.body.classList.contains('clique-main-menu'))return;
- const app=q('app');if(!app)return;
- app.style.removeProperty('zoom');
- if(window.innerWidth<=600){
-  const height=window.visualViewport?.height||window.innerHeight;
-  const needed=app.offsetHeight+Math.max(0,app.getBoundingClientRect().top);
-  if(needed>height && height>0)app.style.zoom=String(height/needed);
- }
- window.addEventListener('resize',queueHomeFit);
- window.visualViewport?.addEventListener('resize',queueHomeFit);
- if(!homeFitObserver&&q('accountMenu')){
-  homeFitObserver=new MutationObserver(queueHomeFit);
-  homeFitObserver.observe(q('accountMenu'),{childList:true,subtree:true,characterData:true});
- }
-}
-const screen=h=>{clearMenuFit();document.body.classList.remove('clique-main-menu');window.__screenVersion=(window.__screenVersion||0)+1;q('app').innerHTML=PHX(h)};
+const screen=h=>{document.body.classList.remove('clique-main-menu');window.__screenVersion=(window.__screenVersion||0)+1;q('app').innerHTML=PHX(h)};
 const hdr=(ti,back='menu()')=>`<div class="hdr"><button class="back" onclick="${back}">‹</button><h2>${ti}</h2></div>`;
 
 /* ---------- i18n: en, es, fr, pt, de, zh ---------- */
@@ -413,7 +396,7 @@ function genNames(n){const used=new Set([CFG.name.toLowerCase()]),out=[];while(o
 
 /* ---------- menus ---------- */
 const langBtn=()=>`<div style="text-align:right"><button class="back" style="padding:0 10px" onclick="langs()">🌐 ${NATIVE[LI()]}</button></div>`;
-async function menu(){RUN++;clearT();const url=new URL(location.href),authFlow=url.searchParams.get('account');if(authFlow){url.searchParams.delete('account');history.replaceState(null,'',url.pathname+url.search+url.hash);try{const a=await window.__clicqueAuth.state();if(a.emailConfirmed){if(authFlow==='reset')setPasswordForm('reset');else setPasswordForm();return}}catch(e){}if(authFlow==='verified'){verifyEmailScreen(sessionStorage.getItem('cliquePendingVerifyEmail')||'your email');return}}if(localStorage.getItem('clique_age_ok')!=='yes'){try{const a=await window.__clicqueAuth?.state();if(a?.verified&&a.ageConfirmed)localStorage.setItem('clique_age_ok','yes');else if(a?.verified&&!a.ageConfirmed){accountAgeForm();return}else{authLanding();return}}catch(e){authLanding();return}}if(!CFG.setup)return avatar(true);if(typeof startLeagueNoticePolling==='function')startLeagueNoticePolling();if(typeof refreshLeagueCountdowns==='function'&&!window.__leagueCountdownTimer)window.__leagueCountdownTimer=setInterval(refreshLeagueCountdowns,15000);if(url.searchParams.has('room')||sessionStorage.getItem('cliquePendingRoomInvite')){joinRoomLink();return}if(url.searchParams.has('league')){joinLeagueLink();return}if(url.searchParams.get('plus')==='success'){leagueCheckoutReturn();return}if(url.searchParams.get('plus')==='cancelled'){url.searchParams.delete('plus');history.replaceState(null,'',url.pathname+url.search+url.hash);sessionStorage.removeItem('cliqueLeaguePayPending');alert('Checkout was canceled. Your league draft is still saved in this browser.')}screen(langBtn()+`<div class="logo">CLI<b>QUE</b></div><p class="tag">${t('tag')}</p><div id="accountMenu"></div><div class="stack"><button class="btn" onclick="solo()">🎮 ${t('single')}</button><button class="btn" onclick="online()">🌐 ${t('online')}</button><button class="btn" onclick="online('league')">🏆 Online Leagues</button><button class="btn ghost" onclick="tokens()">🪙 Tokens</button><button class="btn ghost" onclick="avatar(false,'menu()')">${MYAV()} ${CFG.name} · ${t('avatarBtn')}</button><button class="btn ghost" onclick="settings()">⚙️ ${t('settings')}</button></div><div class="menu-music-control">${musicControl()}</div>`);document.body.classList.add("clique-main-menu");fitHomeMenu();refreshAccountMenu()}
+async function menu(){RUN++;clearT();const url=new URL(location.href),authFlow=url.searchParams.get('account');if(authFlow){url.searchParams.delete('account');history.replaceState(null,'',url.pathname+url.search+url.hash);try{const a=await window.__clicqueAuth.state();if(a.emailConfirmed){if(authFlow==='reset')setPasswordForm('reset');else setPasswordForm();return}}catch(e){}if(authFlow==='verified'){verifyEmailScreen(sessionStorage.getItem('cliquePendingVerifyEmail')||'your email');return}}if(localStorage.getItem('clique_age_ok')!=='yes'){try{const a=await window.__clicqueAuth?.state();if(a?.verified&&a.ageConfirmed)localStorage.setItem('clique_age_ok','yes');else if(a?.verified&&!a.ageConfirmed){accountAgeForm();return}else{authLanding();return}}catch(e){authLanding();return}}if(!CFG.setup)return avatar(true);if(typeof startLeagueNoticePolling==='function')startLeagueNoticePolling();if(typeof refreshLeagueCountdowns==='function'&&!window.__leagueCountdownTimer)window.__leagueCountdownTimer=setInterval(refreshLeagueCountdowns,15000);if(url.searchParams.has('room')||sessionStorage.getItem('cliquePendingRoomInvite')){joinRoomLink();return}if(url.searchParams.has('league')){joinLeagueLink();return}if(url.searchParams.get('plus')==='success'){leagueCheckoutReturn();return}if(url.searchParams.get('plus')==='cancelled'){url.searchParams.delete('plus');history.replaceState(null,'',url.pathname+url.search+url.hash);sessionStorage.removeItem('cliqueLeaguePayPending');alert('Checkout was canceled. Your league draft is still saved in this browser.')}screen(langBtn()+`<div class="logo">CLI<b>QUE</b></div><p class="tag">${t('tag')}</p><div id="accountMenu"></div><div class="stack"><button class="btn" onclick="solo()">🎮 ${t('single')}</button><button class="btn" onclick="online()">🌐 ${t('online')}</button><button class="btn" onclick="online('league')">🏆 Online Leagues</button><button class="btn ghost" onclick="tokens()">🪙 Tokens</button><button class="btn ghost" onclick="avatar(false,'menu()')">${MYAV()} ${CFG.name} · ${t('avatarBtn')}</button><button class="btn ghost" onclick="settings()">⚙️ ${t('settings')}</button></div><div class="menu-music-control">${musicControl()}</div>`);document.body.classList.add("clique-main-menu");refreshAccountMenu()}
 function langs(){screen(hdr(t('lang'),'menu()')+LANGS.map((l,i)=>`<button class="btn ${CFG.lang==l?'':'ghost'}" onclick="CFG.lang='${l}';ST();document.documentElement.lang='${l}';menu()">${NATIVE[i]}</button>`).join(''))}
 function setName(v){CFG.name=v.replace(/[^\w \-\u00c0-\u00ff]/g,'').trim().slice(0,12)||'Ace';ST()}
 function photo(inp,first,from){const f=inp.files&&inp.files[0];if(!f)return;if(!f.type.startsWith('image/')){alert('Choose an image file.');inp.value='';return}const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=128;const m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,128,128);CFG.photo=c.toDataURL('image/jpeg',.8);ST();avatar(first,from)}catch(e){alert('That image could not be used. Try another one.')}finally{inp.value=''}};im.onerror=()=>{inp.value='';alert('That image could not be opened.')};im.src=rd.result};rd.onerror=()=>{inp.value='';alert('Could not read that image.')};rd.readAsDataURL(f)}
