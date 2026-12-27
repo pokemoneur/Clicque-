@@ -90,17 +90,17 @@ begin
    where m.league_id=r.league_id and m.state='joined' on conflict(dedupe_key) do nothing;
  end loop;
  insert into public.clique_league_ai_decisions(round_id,ai_id,target_id,decision)
- select r.id,b.id,pick.participant_id,case when l.mode='points' then 'support' else 'eliminate' end
- from public.clique_league_ai_vote_schedule v join public.clique_league_rounds r on r.id=v.round_id
- join public.clique_leagues l on l.id=r.league_id join public.clique_league_ai_members b on b.id=v.ai_id
+ select ar.id,b.id,pick.participant_id,case when l.mode='points' then 'support' else 'eliminate' end
+ from public.clique_league_ai_vote_schedule v join public.clique_league_rounds ar on ar.id=v.round_id
+ join public.clique_leagues l on l.id=ar.league_id join public.clique_league_ai_members b on b.id=v.ai_id
  cross join lateral (select participant_id from (
-  select m.user_id participant_id from public.clique_league_members m where m.league_id=r.league_id and m.state='joined'
-  union all select x.id from public.clique_league_ai_members x where x.league_id=r.league_id and x.state='joined'
+  select m.user_id participant_id from public.clique_league_members m where m.league_id=ar.league_id and m.state='joined'
+  union all select x.id from public.clique_league_ai_members x where x.league_id=ar.league_id and x.state='joined'
  ) candidates where participant_id<>b.id order by random() limit 1) pick
- where v.vote_at<=now() and r.status='open' and b.state='joined' and l.status='active'
- and not public.clique_round_effect(r.league_id,r.round_no,b.id,'blocked')
- and (r.round_type not in ('killcard','jury') or public.clique_round_effect(r.league_id,r.round_no,b.id,'selected'))
- and r.round_type not in ('wheel','verdict','ghostV','ghostB','nomB')
+ where v.vote_at<=now() and ar.status='open' and b.state='joined' and l.status='active'
+ and not public.clique_round_effect(ar.league_id,ar.round_no,b.id,'blocked')
+ and (ar.round_type not in ('killcard','jury') or public.clique_round_effect(ar.league_id,ar.round_no,b.id,'selected'))
+ and ar.round_type not in ('wheel','verdict','ghostV','ghostB','nomB')
  on conflict(round_id,ai_id) do nothing;
  for r in select a.*,l.mode,l.duration_days,l.status league_status from clique_league_rounds a join clique_leagues l on l.id=a.league_id where a.status='open' and a.deadline<=now() order by a.deadline limit 100 for update of a skip locked loop
    if r.league_status<>'active' then continue; end if;
