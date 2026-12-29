@@ -16,13 +16,11 @@ const equal = (a: string, b: string) => {
 };
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return reply({ error: 'method' }, 405);
-  const secret = Deno.env.get('LEAGUE_EMAIL_WORKER_SECRET') || '';
-  if (!secret || !equal(req.headers.get('x-worker-secret') || '', secret)) return reply({ error: 'unauthorized' }, 401);
-  if (Deno.env.get('LEAGUE_EMAIL_ENABLED') !== 'true') return reply({ enabled: false });
-  const { data: savedRefresh, error: vaultError } = await sb.rpc('clique_get_gmail_refresh');
-  const client = Deno.env.get('GOOGLE_CLIENT_ID'), key = Deno.env.get('GOOGLE_CLIENT_SECRET'), refresh = savedRefresh || Deno.env.get('GOOGLE_REFRESH_TOKEN');
-  if (vaultError) return reply({ error: 'Gmail vault unavailable' }, 503);
-  if (!client || !key || !refresh) return reply({ error: 'Gmail OAuth not configured' }, 503);
+  const { data: authorized, error: authError } = await sb.rpc('clique_email_worker_authorized', { p_key: req.headers.get('x-worker-secret') || '' });
+  if (authError || !authorized) return reply({ error: 'unauthorized' }, 401);
+  const client = Deno.env.get('client_id'), key = Deno.env.get('client_secret');
+  const { data: refresh, error: vaultError } = await sb.rpc('clique_get_gmail_refresh');
+  if (!client || !key || !refresh || vaultError) return reply({ error: 'Gmail OAuth not configured' }, 503);
   const tokenRes = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ client_id: client, client_secret: key, refresh_token: refresh, grant_type: 'refresh_token' }) });
   if (!tokenRes.ok) return reply({ error: 'Gmail authorization failed' }, 502);
   const { access_token } = await tokenRes.json();
