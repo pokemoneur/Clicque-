@@ -75,10 +75,10 @@ async function leagueRoundPage(id,rid) {
   const mine=mem.find(m=>m.user_id===uid),voted=!!r.decision_target,canChoose=r.status==='open'&&Date.now()<Date.parse(r.deadline)&&rule?.can_vote&&!voted;
   const votes=['open','public'].includes(rule?.round_type)?await LAPI().openVotes(rid):[];
   screen(hdr('Round '+r.round_no,"leagueRounds('"+id+"')")+
-   '<div class="card"><h3>'+esc(leagueRuleTitle(rule))+'</h3><p>'+esc(leagueRuleDescription(rule))+'</p>'+(rule?.rule_data?.revealed?'<p>Outcome: '+esc(rule.rule_data.effect||'')+'</p>':'')+(rule?.blocked?'<p class="league-progress pending">Your vote is blocked this round.</p>':'')+'</div>'+
-   leaguePlayerBoard(r,mem,rows)+'<p class="muted">Closes '+leagueLocalTime(r.deadline)+'</p>'+
-   (voted?'<div class="card"><button class="btn ghost" disabled>✓ Vote recorded</button><p>Your vote is final.</p><p class="muted">Next round begins at '+leagueLocalTime(r.deadline)+'.</p></div>':'')+
-   (canChoose?'<div class="card"><h3>Your decision</h3>'+mem.filter(m=>m.state==='joined'&&m.user_id!==uid).map(m=>'<button class="btn ghost" onclick="leagueDecidePage(\''+id+'\',\''+rid+'\',\''+m.user_id+'\')">'+(l.mode==='points'?'Vote for':'Eliminate')+' '+esc(m.display_name)+'</button>').join('')+'</div>':'')+
+   leagueRoundIntro(r,rule,canChoose,voted)+
+   leaguePlayerBoard(r,mem,rows)+'<p class="league-deadline">◷ Voting closes <strong>'+leagueLocalTime(r.deadline)+'</strong></p>'+
+   (voted?'<div class="league-receipt"><strong>✓ Vote recorded</strong><p>Your choice is final. Check back after '+leagueLocalTime(r.deadline)+' for the next update.</p></div>':'')+
+   (canChoose?leagueVotePanel(id,rid,mem.filter(m=>m.state==='joined'&&m.user_id!==uid),l.mode):'')+
    (votes.length?'<div class="card"><h3>Open votes</h3>'+votes.map(v=>'<p>'+esc(mem.find(m=>m.user_id===v.voter_id)?.display_name||'Player')+' → '+esc(mem.find(m=>m.user_id===v.target_id)?.display_name||'Player')+'</p>').join('')+'</div>':'')+
    (canChoose&&maker?leagueMakerForm(rid,mem,maker.target_count):'')+
    (r.status==='scored'?leagueRoundOutcome(r,mem,l.mode):'')+
@@ -136,4 +136,18 @@ function leagueRuleTitle(rule){return LEAGUE_RULES[rule?.round_type]?.[0]||'Roun
 function leagueRuleDescription(rule){return LEAGUE_RULES[rule?.round_type]?.[1]||'Choose another player.'}
 async function leagueOptionalProgress(id) {
  try {return await LAPI().progress(id)} catch(e){return null}
+}
+
+function leagueRoundIntro(r,rule,canChoose,voted) {
+ const state=voted?'Vote recorded':r.status==='scored'?'Results ready':canChoose?'Voting open':'Round information';
+ return '<section class="league-round-intro"><div class="league-round-eyebrow"><span>◆ ROUND '+Number(r.round_no)+'</span><span class="league-round-pill">'+state+'</span></div>'+
+ '<h2>'+esc(leagueRuleTitle(rule))+'</h2><p>'+esc(leagueRuleDescription(rule))+'</p>'+
+ (rule?.rule_data?.revealed?'<div class="league-round-outcome"><b>Outcome</b> · '+esc(rule.rule_data.effect||'')+'</div>':'')+
+ (rule?.blocked?'<div class="league-round-outcome">Your vote is blocked this round.</div>':'')+
+ '</section>';
+}
+function leagueVotePanel(id,rid,players,mode) {
+ return '<section class="league-vote-panel"><div class="league-vote-kicker">YOUR TURN</div><h3>Choose a player</h3><p>Select one player below. Your vote is final once submitted.</p><div class="league-vote-grid">'+
+ players.map(m=>'<button class="league-vote-option" onclick="leagueDecidePage(\''+id+'\',\''+rid+'\',\''+m.user_id+'\')"><span class="league-vote-avatar">'+esc(m.avatar||'😎')+'</span><span class="league-vote-name">'+esc(m.display_name)+'<small>'+(mode==='points'?'Vote for player':'Eliminate player')+'</small></span><span class="league-vote-arrow" aria-hidden="true">›</span></button>').join('')+
+ '</div></section>';
 }
