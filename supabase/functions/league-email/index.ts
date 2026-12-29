@@ -39,11 +39,43 @@ Deno.serve(async (req) => {
       const recipient = String(job.recipient || '');
       if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(recipient)) throw new Error('Invalid recipient');
       const body = String(job.body).replace(/[\r\n]+/g, ' ').slice(0, 1000);
-      const subject = body.startsWith('One hour left') ? 'Clique - one hour left to vote'
-        : body.startsWith('Ten minutes left') ? 'Clique - ten minutes left to vote'
-        : body.startsWith('Rankings are updated') ? 'Clique - league rankings updated'
-        : body.includes('is now open') ? 'Clique - your round is open' : 'Clique league update';
-      const raw = encode(['From: Clique <archangelproductions0@gmail.com>', `To: ${recipient}`, `Subject: ${subject}`, 'Content-Type: text/plain; charset=UTF-8', '', body, '', 'Open Clique to view your league and change email preferences.', 'https://pokemoneur.github.io/Clicque-/'].join('\r\n'));
+      const kind = body.startsWith('One hour left') ? 'hour'
+        : body.startsWith('Ten minutes left') ? 'minutes'
+        : body.startsWith('Rankings are updated') ? 'rankings'
+        : body.includes('is now open') ? 'open' : 'update';
+      const copy = {
+        hour: ['One hour left', 'Your voting window closes in one hour. Make your choice before time runs out.', 'Cast your vote'],
+        minutes: ['10 minutes left', 'Your voting window closes in 10 minutes. Head to your league to vote.', 'Cast your vote'],
+        rankings: ['The rankings are ready', 'The latest results are in. See where everyone stands.', 'View standings'],
+        open: ['Your round is open', body, 'Go to your league'],
+        update: ['League update', body, 'View your league']
+      }[kind];
+      const subject = 'Clique | ' + copy[0];
+      const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c] || c));
+      const url = 'https://pokemoneur.github.io/Clicque-/';
+      const html = `<!doctype html><html><body style="margin:0;background:#f1f0fa;font-family:Arial,Helvetica,sans-serif;color:#191831">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 12px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #dedcf0;border-radius:18px">
+      <tr><td style="background:#39256b;color:#ffffff;padding:24px 28px;border-radius:18px 18px 0 0">
+      <span style="font-size:25px;font-weight:bold;letter-spacing:3px">CLIQUE</span><br>
+      <span style="font-size:12px;color:#e3ddff;letter-spacing:2px">LEAGUE NOTIFICATIONS</span></td></tr>
+      <tr><td style="padding:28px"><p style="margin:0 0 8px;color:#6842bd;font-size:12px;font-weight:bold;letter-spacing:2px">LEAGUE UPDATE</p>
+      <h1 style="font-size:28px;line-height:1.2;margin:0 0 14px;color:#191831">${escapeHtml(copy[0])}</h1>
+      <p style="font-size:16px;line-height:1.6;margin:0 0 24px;color:#42405a">${escapeHtml(copy[1])}</p>
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#653de3" style="border-radius:10px">
+      <a href="${url}" style="display:inline-block;padding:15px 24px;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px">${escapeHtml(copy[2])}</a></td></tr></table>
+      <p style="font-size:13px;line-height:1.5;color:#686579;margin:22px 0 0">If the button doesn’t open, visit <a href="${url}" style="color:#5733bc">Clique</a>.</p></td></tr>
+      <tr><td style="padding:18px 28px;border-top:1px solid #e5e3ef;color:#686579;font-size:12px;line-height:1.6">You received this because league email reminders are enabled. Manage them in Clique under Settings.</td></tr>
+      </table></td></tr></table></body></html>`;
+      const boundary = 'clique_alternative_v1';
+      const plain = [copy[0], '', copy[1], '', url, '', 'Manage email reminders in Clique Settings.'].join('\r\n');
+      const raw = encode([
+        'From: Clique <archangelproductions0@gmail.com>', `To: ${recipient}`, `Subject: ${subject}`,
+        'MIME-Version: 1.0', `Content-Type: multipart/alternative; boundary="${boundary}"`, '',
+        '--' + boundary, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: 8bit', '', plain,
+        '--' + boundary, 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: 8bit', '', html,
+        '--' + boundary + '--', ''
+      ].join('\r\n'));
       const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: `Bearer ${access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw }) });
       ok = res.ok;
     } catch { /* Retry without recording recipient or credentials in logs. */ }
