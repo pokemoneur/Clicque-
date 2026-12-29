@@ -14,3 +14,26 @@
 .league-live-rank{position:absolute;top:5px;left:6px;color:#c5b8ee;font-size:10px}
 .league-live-score{font-size:12px;color:#d7ccef}
 .league-live-player .league-progress{font-size:10px;padding:4px 6px}
+
+/* Round briefing and voting */
+.league-round-intro{background:linear-gradient(125deg,#30205e,#5433a1 65%,#873d91);color:#fff;border-radius:20px;padding:20px;margin:12px 0;box-shadow:0 6px 20px #35205e25;overflow:hidden}
+.league-round-eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;font-weight:800;letter-spacing:1.6px;color:#e3c9ff}
+.league-round-pill{background:#ffffff20;border:1px solid #ffffff44;border-radius:20px;padding:6px 10px;letter-spacing:.3px;color:#fff}
+.league-round-intro h2{color:#fff;margin:15px 0 7px;font-size:clamp(23px,5vw,32px);line-height:1.15}
+.league-round-intro p{color:#f2eaff;line-height:1.55;margin:0;font-size:15px}
+.league-round-outcome{background:#ffffff18;border-left:3px solid #f5a1dd;padding:10px 12px;border-radius:8px;margin-top:12px;color:#fff}
+.league-deadline{display:flex;gap:7px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--ink);padding:10px 12px;background:#8882;border-radius:10px}
+.league-vote-panel{background:var(--panel,#fff);border:1px solid var(--line,#ddd9ef);border-radius:20px;padding:18px;margin:12px 0}
+.league-vote-kicker{font-size:11px;letter-spacing:1.7px;font-weight:800;color:#8050c8}
+.league-vote-panel h3{margin:5px 0;font-size:22px}
+.league-vote-panel p{font-size:14px;line-height:1.5;color:var(--muted,#666);margin:0 0 15px}
+.league-vote-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:9px}
+.league-vote-option{display:flex;align-items:center;gap:10px;text-align:left;background:#7654c70c;color:var(--ink,#211a39);border:1px solid #9c83d755;border-radius:13px;padding:10px;min-height:60px;cursor:pointer;transition:background .15s,border-color .15s}
+.league-vote-option:hover,.league-vote-option:focus-visible{background:#8050c822;border-color:#8050c8;outline:2px solid #8050c8;outline-offset:1px}
+.league-vote-avatar{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:12px;background:#8050c819;font-size:24px}
+.league-vote-name{font-weight:750;min-width:0;overflow-wrap:anywhere;flex:1}
+.league-vote-name small{display:block;font-weight:500;font-size:11px;opacity:.75;margin-top:2px}
+.league-vote-arrow{font-size:23px;color:#8050c8}
+.league-receipt{padding:15px;border:1px solid #53ae77;border-radius:14px;background:#53ae7718;margin:12px 0}
+.league-receipt p{margin:5px 0 0;font-size:14px}
+@media(max-width:420px){.league-round-intro,.league-vote-panel{padding:15px}.league-vote-grid{grid-template-columns:1fr}}
