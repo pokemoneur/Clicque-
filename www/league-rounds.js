@@ -43,7 +43,11 @@ async function leagueStatusProgress(id,rounds,mem) {
     if(board)board.outerHTML=leaguePlayerBoard(r,mem,latest);
    }
   },15000);
+  const last=[...rounds].filter(x=>x.status==='scored').sort((a,b)=>b.round_no-a.round_no)[0];
+  const snapshot=last?await leagueStandingChanges(last.id):null;
+  if(!target.isConnected||LEAGUE_PICK!==id)return;
   target.innerHTML=leaguePlayerBoard(r,mem,rows)+
+   (last?'<div class="league-latest-outcome"><h3>Latest round outcome</h3>'+leagueDetailedOutcome(last,mem,null,snapshot)+'</div>':'')+
    (!rows?'<p class="muted">Player progress could not be loaded. Refresh to try again.</p>':'')+
    '<h3>Recent round log</h3>'+[...rounds].filter(x=>x.status==='scored'||x.status==='open').sort((a,b)=>b.round_no-a.round_no).slice(0,5).map(x=>{
     if(!rows)return '<p><b>Round '+x.round_no+'</b> · Progress unavailable</p>';
@@ -81,7 +85,7 @@ async function leagueRoundPage(id,rid) {
    (canChoose?leagueVotePanel(id,rid,mem.filter(m=>m.state==='joined'&&m.user_id!==uid),l.mode):'')+
    (votes.length?'<div class="card"><h3>Open votes</h3>'+votes.map(v=>'<p>'+esc(mem.find(m=>m.user_id===v.voter_id)?.display_name||'Player')+' → '+esc(mem.find(m=>m.user_id===v.target_id)?.display_name||'Player')+'</p>').join('')+'</div>':'')+
    (canChoose&&maker?leagueMakerForm(rid,mem,maker.target_count):'')+
-   (r.status==='scored'?leagueRoundOutcome(r,mem,l.mode):'')+
+   (r.status==='scored'?leagueDetailedOutcome(r,mem,l.mode,await leagueStandingChanges(r.id)):'' )+
    '<button class="btn" onclick="leagueOpen(\''+id+'\')">Done · Back to status</button>');
  }catch(e){alert(e.message)}
 }
@@ -150,4 +154,21 @@ function leagueVotePanel(id,rid,players,mode) {
  return '<section class="league-vote-panel"><div class="league-vote-kicker">YOUR TURN</div><h3>Choose a player</h3><p>Select one player below. Your vote is final once submitted.</p><div class="league-vote-grid">'+
  players.map(m=>'<button class="league-vote-option" onclick="leagueDecidePage(\''+id+'\',\''+rid+'\',\''+m.user_id+'\')"><span class="league-vote-avatar">'+esc(m.avatar||'😎')+'</span><span class="league-vote-name">'+esc(m.display_name)+'<small>'+(mode==='points'?'Vote for player':'Eliminate player')+'</small></span><span class="league-vote-arrow" aria-hidden="true">›</span></button>').join('')+
  '</div></section>';
+}
+
+async function leagueStandingChanges(id) {
+ try { const sb=await getSB(); const r=await sb.rpc('clique_league_standing_changes',{p_round:id}); return r.error?null:r.data; } catch {return null}
+}
+function leagueDetailedOutcome(r,mem,mode,snapshot) {
+ const before=snapshot?.before, after=snapshot?.after;
+ if(!Array.isArray(before)||!Array.isArray(after)) return '<div class="card"><b>Round '+Number(r.round_no)+' results</b>'+((Array.isArray(r.result?.podium)?r.result.podium:[]).map((id,i)=>'<p>'+(['🥇','🥈','🥉'][i]||'•')+' '+esc(mem.find(m=>m.user_id===id)?.display_name||'Player')+'</p>').join(''))+'<p class="muted">Historical rank and point changes were not recorded for this round.</p></div>';
+ const rows=[...after].sort((a,b)=>a.rank-b.rank).map(a=>{
+  const b=before.find(x=>x.id===a.id),m=mem.find(x=>x.user_id===a.id);
+  if(!b)return '';
+  const delta=a.score-b.score,move=b.rank-a.rank;
+  const name=a.display_name||m?.display_name||'Player';
+  const change=move>0?'↑ Up '+move:move<0?'↓ Down '+(-move):'— Unchanged';
+  return '<div class="league-change-row"><div><strong>'+esc(name)+'</strong><small>#'+b.rank+' → #'+a.rank+' · '+change+(a.state==='eliminated'&&b.state!=='eliminated'?' · Eliminated':'')+'</small></div><b class="'+(delta<0?'loss':delta>0?'gain':'')+'">'+(delta>0?'+':'')+delta+' pts</b></div>';
+ }).join('');
+ return '<section class="league-round-intro"><div class="league-round-eyebrow">ROUND '+Number(r.round_no)+' · RESULTS</div><h2>Standings changes</h2><p>Points and positions compared with the start of this round.</p></section><div class="card">'+rows+'</div>';
 }
