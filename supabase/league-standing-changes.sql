@@ -9,11 +9,11 @@ revoke all on public.clique_round_standing_snapshots from public,anon,authentica
 create or replace function public.clique_capture_standings(p_league uuid)
 returns jsonb language sql stable security definer set search_path=pg_catalog,public,pg_temp as $$
  select coalesce(jsonb_agg(to_jsonb(s) order by s.rank),'[]'::jsonb) from (
-  select id,score,state,row_number() over(order by case state when 'joined' then 0 when 'completed' then 0 else 1 end,
+  select id,display_name,score,state,row_number() over(order by case state when 'joined' then 0 when 'completed' then 0 else 1 end,
    case when state='eliminated' then placement end asc nulls last,score desc,joined_at,id) as rank
   from (
-   select user_id id,score,state,placement,joined_at from public.clique_league_members where league_id=p_league and state<>'forfeited'
-   union all select id,score,state,placement,joined_at from public.clique_league_ai_members where league_id=p_league and state<>'forfeited'
+   select user_id id,display_name,score,state,placement,joined_at from public.clique_league_members where league_id=p_league and state<>'forfeited'
+   union all select id,display_name,score,state,placement,joined_at from public.clique_league_ai_members where league_id=p_league and state<>'forfeited'
   ) p
  ) s
 $$;
