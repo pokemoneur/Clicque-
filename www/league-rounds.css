@@ -37,3 +37,5 @@
 .league-receipt{padding:15px;border:1px solid #53ae77;border-radius:14px;background:#53ae7718;margin:12px 0}
 .league-receipt p{margin:5px 0 0;font-size:14px}
 @media(max-width:420px){.league-round-intro,.league-vote-panel{padding:15px}.league-vote-grid{grid-template-columns:1fr}}
+
+.league-latest-outcome{margin:1rem 0}.league-change-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4px;border-bottom:1px solid #8787a433}.league-change-row:last-child{border-bottom:0}.league-change-row small{display:block;font-size:.75rem;font-weight:500;opacity:.8;margin-top:3px}.league-change-row>b{text-align:right;white-space:nowrap}.league-change-row .loss{color:#d52e50}.league-change-row .gain{color:#16834f}
